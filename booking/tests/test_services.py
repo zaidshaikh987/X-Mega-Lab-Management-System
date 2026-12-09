@@ -132,6 +132,33 @@ def test_past_slot_rejected_and_zero_items_rejected(patient, future_slot, sample
 
 
 @pytest.mark.django_db
+def test_today_passed_slot_time_rejected(patient, sample_test):
+    """4.10: Booking today's already-passed slot start time raises SlotUnavailable."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from freezegun import freeze_time
+
+    with freeze_time(datetime(2026, 12, 10, 14, 0, tzinfo=ZoneInfo("Asia/Kolkata"))):
+        passed_today = TimeSlotFactory(
+            slot_date=date(2026, 12, 10),
+            start_time=time(10, 0),
+            end_time=time(10, 30),
+        )
+        with pytest.raises(SlotUnavailable):
+            book_appointment(
+                BookingPayload(
+                    patient=patient,
+                    slot_id=passed_today.pk,
+                    collection_type=CollectionType.LAB_VISIT,
+                    address="",
+                    test_ids=[sample_test.pk],
+                    package_ids=[],
+                )
+            )
+
+
+@pytest.mark.django_db
 def test_collection_type_address_rules_and_price_snapshot(patient, future_slot):
     """T-3.3.5, T-3.3.6 & T-3.3.7: Address validation/clearing and price snapshot."""
     test_item = TestFactory(price=Decimal("400.00"))

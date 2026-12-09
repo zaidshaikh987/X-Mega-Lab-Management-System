@@ -47,8 +47,8 @@ def list_staff_appointments(
     slot_date: date | None = None,
     status: str = "",
 ) -> QuerySet[Appointment]:
-    """Return appointments for the staff queue ordered chronologically by slot."""
-    qs = get_appointment_queryset().order_by("slot__slot_date", "slot__start_time", "id")
+    """Return appointments for the staff queue ordered newest first."""
+    qs = get_appointment_queryset().order_by("-booked_at", "-id")
     if slot_date is not None:
         qs = qs.filter(slot__slot_date=slot_date)
     if status:

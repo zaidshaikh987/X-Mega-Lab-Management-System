@@ -24,7 +24,7 @@ from accounts.services import (
     update_patient_profile,
 )
 from core.choices import Role
-from core.mixins import RedirectAuthenticatedMixin, RoleRequiredMixin
+from core.mixins import NeverCacheMixin, RedirectAuthenticatedMixin, RoleRequiredMixin
 
 
 class PatientRegisterView(RedirectAuthenticatedMixin, FormView):
@@ -91,7 +91,7 @@ class PatientLogoutView(View):
         return redirect("home")
 
 
-class ProfileView(LoginRequiredMixin, TemplateView):
+class ProfileView(NeverCacheMixin, LoginRequiredMixin, TemplateView):
     """Display the signed-in user's account and patient profile."""
 
     template_name = "accounts/profile.html"

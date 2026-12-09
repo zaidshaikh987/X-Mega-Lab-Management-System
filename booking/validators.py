@@ -2,7 +2,7 @@
 
 import threading
 from contextlib import contextmanager
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.db import connection
 from django.utils import timezone
@@ -36,8 +36,11 @@ def lock_available_slot(slot_id: int) -> TimeSlot:
         slot = TimeSlot.objects.select_for_update().get(pk=slot_id, is_active=True)
     except TimeSlot.DoesNotExist as exc:
         raise SlotUnavailable("Selected time slot is unavailable.") from exc
-    if slot.slot_date < date.today():
-        raise SlotUnavailable("Appointments cannot be booked for a past date.")
+    now = timezone.localtime()
+    if slot.slot_date < now.date() or (
+        slot.slot_date == now.date() and slot.start_time <= now.time()
+    ):
+        raise SlotUnavailable("Appointments cannot be booked for a past date or time.")
     active_count = slot.appointments.exclude(status=AppointmentStatus.CANCELLED).count()
     if active_count >= slot.max_bookings:
         raise SlotUnavailable("That time slot just filled up. Pick another.")

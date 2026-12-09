@@ -5,6 +5,7 @@ from datetime import date
 from django.apps import apps
 from django.db.models import Count, Q, QuerySet
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 from core.choices import AppointmentStatus
 from scheduling.models import TimeSlot
@@ -37,6 +38,15 @@ def list_upcoming_open_slots(from_date: date | None = None) -> list[TimeSlot]:
     start_day = from_date or date.today()
     qs = _with_booked_counts(TimeSlot.objects.filter(is_active=True, slot_date__gte=start_day))
     return [slot for slot in qs if not slot.is_full]
+
+
+def get_booking_slots_queryset() -> QuerySet[TimeSlot]:
+    """Return active future slots (excluding past times today) with booked counts."""
+    now = timezone.localtime()
+    qs = TimeSlot.objects.filter(is_active=True).filter(
+        Q(slot_date__gt=now.date()) | Q(slot_date=now.date(), start_time__gt=now.time())
+    )
+    return _with_booked_counts(qs).order_by("slot_date", "start_time")
 
 
 def get_slot_or_404(pk: int) -> TimeSlot:

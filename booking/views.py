@@ -30,6 +30,15 @@ class BookingStep1TestsView(RoleRequiredMixin, FormView):
         cart = load_cart(self.request.session)
         return {"test_ids": cart.test_ids, "package_ids": cart.package_ids}
 
+    def get_context_data(self, **kwargs):
+        """Attach current cart count and running total for Step 1 summary."""
+        context = super().get_context_data(**kwargs)
+        cart = load_cart(self.request.session)
+        tests, packages, total = resolve_cart_catalog_summary(cart.test_ids, cart.package_ids)
+        context["cart_count"] = len(tests) + len(packages)
+        context["cart_total"] = format_currency(total)
+        return context
+
     def form_valid(self, form):
         """Save selected item IDs into the session cart and move to Step 2."""
         cart = load_cart(self.request.session)

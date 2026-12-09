@@ -141,3 +141,42 @@ def test_wizard_guards_form_errors_and_owner_cancel_post(
 
     with pytest.raises(InvalidTransition):
         reschedule_appointment(appt, future_slot.pk)
+
+
+@pytest.mark.django_db
+def test_step1_cart_summary_and_step2_full_slot_disabled(
+    patient_client, patient, future_slot, sample_test
+):
+    """4.1, 4.2, 4.3: Step 1 shows cart empty/running total; Step 2 marks full slots disabled."""
+    step1_resp = patient_client.get(reverse("booking:step1"))
+    assert b"Your cart is empty." in step1_resp.content
+
+    pkg = TestPackageFactory(price=Decimal("1000.00"))
+    patient_client.post(reverse("booking:cart_add"), {"test_id": sample_test.pk})
+    patient_client.post(reverse("booking:cart_add"), {"package_id": pkg.pk})
+    step1_populated = patient_client.get(reverse("booking:step1"))
+    assert step1_populated.context["cart_count"] == 2
+    assert step1_populated.context["cart_total"] == "1,350.00 INR"
+
+    from datetime import date, time, timedelta
+
+    from tests.factories import TimeSlotFactory
+
+    full_slot = TimeSlotFactory(
+        slot_date=date.today() + timedelta(days=3),
+        start_time=time(16, 0),
+        end_time=time(16, 30),
+        max_bookings=1,
+    )
+    AppointmentFactory(slot=full_slot)
+    step2_resp = patient_client.get(reverse("booking:step2"))
+    assert step2_resp.status_code == 200
+    assert b"Full" in step2_resp.content
+    assert b"disabled" in step2_resp.content
+
+    rejected = patient_client.post(
+        reverse("booking:step2"),
+        {"slot": full_slot.pk, "collection_type": CollectionType.LAB_VISIT},
+    )
+    assert rejected.status_code == 200
+    assert "slot" in rejected.context["form"].errors

@@ -131,3 +131,27 @@ def test_staff_reschedule_and_pay_at_lab_settlement(staff_client, patient, futur
     assert staff_client.post(resched_url, {"slot": full_slot.pk}).status_code == 200
     appt.refresh_from_db()
     assert appt.slot_id == open_slot.pk
+
+
+@pytest.mark.django_db
+def test_staff_queue_defaults_to_today_newest_first(staff_client, patient, future_slot):
+    """5.1: GET /staff/ defaults to today's appointments ordered newest first."""
+    from django.utils import timezone
+
+    today_slot = TimeSlotFactory(
+        slot_date=timezone.localdate(),
+        start_time=time(10, 0),
+        end_time=time(10, 30),
+    )
+    first_today = AppointmentFactory(patient=patient, slot=today_slot)
+    second_today = AppointmentFactory(patient=patient, slot=today_slot)
+    future_appt = AppointmentFactory(patient=patient, slot=future_slot)
+
+    default_resp = staff_client.get(reverse("staff:queue"))
+    assert default_resp.status_code == 200
+    listed = list(default_resp.context["appointments"])
+    assert listed == [second_today, first_today]
+    assert future_appt not in listed
+
+    all_resp = staff_client.get(reverse("staff:queue"), {"all": "1"})
+    assert future_appt in list(all_resp.context["appointments"])

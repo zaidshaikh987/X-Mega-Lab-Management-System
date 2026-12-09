@@ -4,6 +4,7 @@ from datetime import date
 
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -39,10 +40,18 @@ class StaffQueueView(RoleRequiredMixin, TemplateView):
     template_name = "staff/queue.html"
 
     def get_context_data(self, **kwargs):
-        """Load filtered appointment queue and filter options."""
+        """Load filtered appointment queue defaulting to today's schedule."""
         context = super().get_context_data(**kwargs)
-        raw_date = self.request.GET.get("date", "")
-        selected_date = _parse_filter_date(raw_date)
+        show_all = self.request.GET.get("all") == "1"
+        if show_all:
+            raw_date = ""
+            selected_date = None
+        elif "date" in self.request.GET:
+            raw_date = self.request.GET.get("date", "")
+            selected_date = _parse_filter_date(raw_date)
+        else:
+            selected_date = timezone.localdate()
+            raw_date = selected_date.isoformat()
         selected_status = self.request.GET.get("status", "").strip()
         context.update(
             {
@@ -53,6 +62,7 @@ class StaffQueueView(RoleRequiredMixin, TemplateView):
                 "selected_date": raw_date,
                 "selected_status": selected_status,
                 "status_choices": AppointmentStatus.choices,
+                "showing_all": show_all,
             }
         )
         return context

@@ -3,9 +3,20 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
+from django.utils.cache import add_never_cache_headers
 
 
-class RoleRequiredMixin(LoginRequiredMixin):
+class NeverCacheMixin:
+    """Prevent browser back-button caching on private authenticated responses."""
+
+    def dispatch(self, request, *args, **kwargs):
+        """Attach no-store cache headers to every response from this view."""
+        response = super().dispatch(request, *args, **kwargs)
+        add_never_cache_headers(response)
+        return response
+
+
+class RoleRequiredMixin(NeverCacheMixin, LoginRequiredMixin):
     """Require an authenticated user holding one of `required_roles` or superuser."""
 
     required_roles: tuple[str, ...] = ()

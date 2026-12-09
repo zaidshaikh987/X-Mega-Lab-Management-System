@@ -9,7 +9,7 @@
     <span class="fw-semibold">Amount due</span>
     <span class="price-value fs-4 fw-bold text-teal">{{ appointment.formatted_total }}</span>
   </div>
-  <form method="post">
+  <form method="post" data-single-submit>
     {% csrf_token %}
     {{ form.idempotency_key }}
     {% include "partials/_form_field.html" with field=form.mode %}

@@ -227,3 +227,38 @@ def test_csrf_missing_returns_403_and_passwords_never_logged(caplog):
         {"username": "safelog@example.test", "password": secret_pw},
     )
     assert secret_pw not in caplog.text
+
+
+@pytest.mark.security
+@pytest.mark.django_db
+def test_adversarial_inputs_media_isolation_and_no_cache_headers(
+    client, patient_client, patient, future_slot, sample_test
+):
+    """6.3, 6.5, 6.12, 6.13, 6.14: Verify media block, server price, XSS/SQLi safety, and no-store."""
+    # 6.3 Direct media URL never leaks files
+    assert client.get("/media/reports/2026/12/secret.pdf").status_code == 404
+
+    # 6.5 Tampered total_amount in wizard POST is ignored
+    patient_client.post(reverse("booking:step1"), {"test_ids": [sample_test.pk]})
+    patient_client.post(
+        reverse("booking:step2"),
+        {"slot": future_slot.pk, "collection_type": "LAB_VISIT"},
+    )
+    patient_client.post(reverse("booking:step3"), {"total_amount": "1.00"})
+    booked = patient.appointments.first()
+    assert booked.total_amount == Decimal(sample_test.price)
+
+    # 6.12 & 6.13 XSS escaped and SQL-like query handled safely
+    xss_resp = client.get(reverse("catalog:list"), {"q": "<script>alert(1)</script>"})
+    assert xss_resp.status_code == 200
+    assert b"<script>alert(1)</script>" not in xss_resp.content
+    assert b"&lt;script&gt;alert(1)&lt;/script&gt;" in xss_resp.content
+
+    sqli_resp = client.get(reverse("catalog:list"), {"q": "CBC' OR '1'='1"})
+    assert sqli_resp.status_code == 200
+
+    # 6.14 Protected endpoints return no-store cache headers
+    profile_resp = patient_client.get(reverse("accounts:profile"))
+    assert "no-store" in profile_resp.headers.get("Cache-Control", "")
+    history_resp = patient_client.get(reverse("accounts:history"))
+    assert "no-store" in history_resp.headers.get("Cache-Control", "")

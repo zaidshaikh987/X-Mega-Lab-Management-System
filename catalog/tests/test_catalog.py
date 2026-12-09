@@ -235,3 +235,32 @@ def test_form_rejects_duplicate_and_non_positive_price(admin_client, sample_test
     assert "name" in pkg_dup.context["form"].errors
     assert "price" in pkg_dup.context["form"].errors
     assert pkg.name == "Heart Check"
+
+
+@pytest.mark.django_db
+def test_delete_booked_test_or_package_handled_gracefully(
+    admin_client, patient, future_slot, sample_test
+):
+    """9.5: Deleting a test or package linked to an appointment redirects with error."""
+    from tests.factories import AppointmentFactory, AppointmentItemFactory
+
+    pkg = TestPackageFactory(name="Protected Panel")
+    appt = AppointmentFactory(patient=patient, slot=future_slot)
+    AppointmentItemFactory(appointment=appt, test=sample_test, unit_price=sample_test.price)
+    AppointmentItemFactory(appointment=appt, test=None, package=pkg, unit_price=pkg.price)
+
+    test_del_resp = admin_client.post(
+        reverse("catalog:test_delete", kwargs={"pk": sample_test.pk}),
+        follow=True,
+    )
+    assert test_del_resp.status_code == 200
+    assert b"Deactivate it instead" in test_del_resp.content
+    assert Test.objects.filter(pk=sample_test.pk).exists()
+
+    pkg_del_resp = admin_client.post(
+        reverse("catalog:package_delete", kwargs={"pk": pkg.pk}),
+        follow=True,
+    )
+    assert pkg_del_resp.status_code == 200
+    assert b"Deactivate it instead" in pkg_del_resp.content
+    assert TestPackage.objects.filter(pk=pkg.pk).exists()
