@@ -90,3 +90,15 @@ class SlotCollectionForm(AccessibleFormMixin, forms.Form):
         elif mode == CollectionType.LAB_VISIT:
             cleaned["address"] = ""
         return cleaned
+
+
+class RescheduleSlotForm(AccessibleFormMixin, forms.Form):
+    """Form allowing staff to move an appointment to another active slot."""
+
+    slot = forms.ModelChoiceField(
+        queryset=TimeSlot.objects.filter(is_active=True, slot_date__gte=date.today()).order_by(
+            "slot_date", "start_time"
+        ),
+        label="New appointment time slot",
+        empty_label=None,
+    )

@@ -1,5 +1,6 @@
 """Read queries for appointments, ownership checks, and wizard summaries."""
 
+from datetime import date
 from decimal import Decimal
 
 from django.core.exceptions import PermissionDenied
@@ -38,6 +39,19 @@ def get_appointment_for_actor(pk: int, user) -> Appointment:
 def list_appointments_for_patient(patient: Patient) -> QuerySet[Appointment]:
     """Return patient's appointments ordered newest first."""
     return get_appointment_queryset().filter(patient=patient).order_by("-booked_at")
+
+
+def list_staff_appointments(
+    slot_date: date | None = None,
+    status: str = "",
+) -> QuerySet[Appointment]:
+    """Return appointments for the staff queue ordered chronologically by slot."""
+    qs = get_appointment_queryset().order_by("slot__slot_date", "slot__start_time", "id")
+    if slot_date is not None:
+        qs = qs.filter(slot__slot_date=slot_date)
+    if status:
+        qs = qs.filter(status=status)
+    return qs
 
 
 def resolve_cart_catalog_summary(

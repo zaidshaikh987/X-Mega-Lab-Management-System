@@ -210,3 +210,28 @@ def reschedule_appointment(appointment: Appointment, new_slot_id: int) -> Appoin
             new_slot.pk,
         )
         return appointment
+
+
+def confirm_appointment(appointment: Appointment) -> Appointment:
+    """Move a booked appointment into CONFIRMED status."""
+    return transition_appointment(appointment, AppointmentStatus.CONFIRMED)
+
+
+def collect_sample(appointment: Appointment) -> Appointment:
+    """Mark a confirmed appointment sample as collected."""
+    return transition_appointment(appointment, AppointmentStatus.SAMPLE_COLLECTED)
+
+
+def start_processing(appointment: Appointment) -> Appointment:
+    """Move a collected sample into lab PROCESSING status."""
+    return transition_appointment(appointment, AppointmentStatus.PROCESSING)
+
+
+def mark_report_ready(appointment: Appointment) -> Appointment:
+    """Move a processing appointment into REPORT_READY status."""
+    return transition_appointment(appointment, AppointmentStatus.REPORT_READY)
+
+
+def complete_appointment(appointment: Appointment) -> Appointment:
+    """Mark a report-ready appointment as COMPLETED."""
+    return transition_appointment(appointment, AppointmentStatus.COMPLETED)

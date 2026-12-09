@@ -21,6 +21,11 @@
             <a class="nav-link" href="{% url 'accounts:history' %}">My Appointments</a>
           </li>
           {% endif %}
+          {% if user.role == "STAFF" or user.role == "ADMIN" or user.is_superuser %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'staff:queue' %}">Staff Console</a>
+          </li>
+          {% endif %}
           {% if user.role == "ADMIN" or user.is_superuser %}
           <li class="nav-item">
             <a class="nav-link" href="{% url 'catalog:manage' %}">Manage Catalog</a>

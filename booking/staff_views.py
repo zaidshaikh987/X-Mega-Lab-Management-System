@@ -1,0 +1,151 @@
+"""Thin staff console views for daily queue, rescheduling, and sample transitions."""
+
+from datetime import date
+
+from django.contrib import messages
+from django.shortcuts import redirect
+from django.views import View
+from django.views.generic import FormView, TemplateView
+
+from booking.forms import RescheduleSlotForm
+from booking.selectors import get_appointment_by_pk_or_404, list_staff_appointments
+from booking.services import (
+    collect_sample,
+    complete_appointment,
+    confirm_appointment,
+    reschedule_appointment,
+    start_processing,
+)
+from core.choices import AppointmentStatus, Role
+from core.exceptions import AppError
+from core.mixins import RoleRequiredMixin
+from payments.services import settle_pay_at_lab
+
+
+def _parse_filter_date(raw_date: str | None) -> date | None:
+    """Parse optional ISO date string from query parameters safely."""
+    if not raw_date:
+        return None
+    try:
+        return date.fromisoformat(raw_date)
+    except ValueError:
+        return None
+
+
+class StaffQueueView(RoleRequiredMixin, TemplateView):
+    """Daily laboratory appointment queue for staff and admins."""
+
+    required_roles = (Role.STAFF, Role.ADMIN)
+    template_name = "staff/queue.html"
+
+    def get_context_data(self, **kwargs):
+        """Load filtered appointment queue and filter options."""
+        context = super().get_context_data(**kwargs)
+        raw_date = self.request.GET.get("date", "")
+        selected_date = _parse_filter_date(raw_date)
+        selected_status = self.request.GET.get("status", "").strip()
+        context.update(
+            {
+                "appointments": list_staff_appointments(
+                    slot_date=selected_date,
+                    status=selected_status,
+                ),
+                "selected_date": raw_date,
+                "selected_status": selected_status,
+                "status_choices": AppointmentStatus.choices,
+            }
+        )
+        return context
+
+
+class _BaseStaffTransitionView(RoleRequiredMixin, View):
+    """Shared base POST handler executing a single booking transition helper."""
+
+    required_roles = (Role.STAFF, Role.ADMIN)
+    http_method_names = ["post"]
+    transition_fn = None
+    success_message = "Appointment updated."
+
+    def post(self, request, pk: int):
+        """Run the configured transition service on appointment pk."""
+        appointment = get_appointment_by_pk_or_404(pk)
+        try:
+            self.__class__.transition_fn(appointment)
+            messages.success(request, self.success_message)
+        except AppError as exc:
+            messages.error(request, str(exc))
+        return redirect("staff:queue")
+
+
+class StaffConfirmView(_BaseStaffTransitionView):
+    """Confirm a booked appointment."""
+
+    transition_fn = staticmethod(confirm_appointment)
+    success_message = "Appointment confirmed."
+
+
+class StaffCollectSampleView(_BaseStaffTransitionView):
+    """Record sample collection for a confirmed appointment."""
+
+    transition_fn = staticmethod(collect_sample)
+    success_message = "Sample collected."
+
+
+class StaffStartProcessingView(_BaseStaffTransitionView):
+    """Move a collected sample into laboratory processing."""
+
+    transition_fn = staticmethod(start_processing)
+    success_message = "Sample processing started."
+
+
+class StaffCompleteView(_BaseStaffTransitionView):
+    """Mark a report-ready appointment as completed."""
+
+    transition_fn = staticmethod(complete_appointment)
+    success_message = "Appointment completed."
+
+
+class StaffSettlePaymentView(RoleRequiredMixin, View):
+    """Settle a pending pay-at-lab payment at the lab desk."""
+
+    required_roles = (Role.STAFF, Role.ADMIN)
+    http_method_names = ["post"]
+
+    def post(self, request, pk: int):
+        """Mark pay-at-lab payment as PAID."""
+        appointment = get_appointment_by_pk_or_404(pk)
+        settle_pay_at_lab(appointment)
+        messages.success(request, "Pay-at-lab payment marked paid.")
+        return redirect("staff:queue")
+
+
+class StaffRescheduleView(RoleRequiredMixin, FormView):
+    """Allow staff to move an appointment to another open time slot."""
+
+    required_roles = (Role.STAFF, Role.ADMIN)
+    template_name = "staff/reschedule.html"
+    form_class = RescheduleSlotForm
+
+    def dispatch(self, request, *args, **kwargs):
+        """Load target appointment once authorized."""
+        if request.user.is_authenticated and (
+            request.user.is_superuser or getattr(request.user, "role", None) in self.required_roles
+        ):
+            self.appointment = get_appointment_by_pk_or_404(self.kwargs["pk"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        """Include current appointment details for staff review."""
+        context = super().get_context_data(**kwargs)
+        context["appointment"] = self.appointment
+        return context
+
+    def form_valid(self, form):
+        """Reschedule via service layer checking new slot capacity."""
+        try:
+            reschedule_appointment(self.appointment, form.cleaned_data["slot"].pk)
+            messages.success(self.request, "Appointment rescheduled.")
+            return redirect("staff:queue")
+        except AppError as exc:
+            form.add_error(None, str(exc))
+            return self.form_invalid(form)

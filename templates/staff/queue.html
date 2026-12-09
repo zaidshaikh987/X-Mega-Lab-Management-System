@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Staff console — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Staff appointment queue</h1>
+    <p class="text-muted mb-0">Confirm bookings, record sample stages, and reschedule visits.</p>
+  </div>
+</div>
+
+<form method="get" class="card lab-card p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4">
+      <label class="form-label fw-semibold" for="staffDate">Filter by date</label>
+      <input id="staffDate" type="date" name="date" value="{{ selected_date }}" class="form-control">
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label fw-semibold" for="staffStatus">Filter by status</label>
+      <select id="staffStatus" name="status" class="form-select">
+        <option value="">All statuses</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if val == selected_status %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">Apply filters</button>
+      <a href="{% url 'staff:queue' %}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+{% if appointments %}
+<div class="row g-3">
+  {% for appt in appointments %}
+  <div class="col-12">
+    <div class="card lab-card p-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <a href="{% url 'booking:detail' appt.pk %}" class="fw-bold text-decoration-none">Appointment #{{ appt.pk }}</a>
+          <span class="ms-2 fw-semibold">{{ appt.patient.full_name }}</span>
+          <span class="text-muted ms-2">{{ appt.patient.user.mobile }}</span>
+        </div>
+        {% include "partials/_status_chip.html" with status=appt.status label=appt.get_status_display %}
+      </div>
+
+      <p class="small text-muted mb-2">
+        {{ appt.slot.slot_date|date:"j M Y" }} · {{ appt.slot.start_time|time:"g:i" }}–{{ appt.slot.end_time|time:"g:i A" }} · {{ appt.get_collection_type_display }}
+        {% if appt.address %} · {{ appt.address }}{% endif %}
+      </p>
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+        <span class="price-value fw-semibold">{{ appt.formatted_total }}</span>
+        <div class="d-flex flex-wrap gap-2">
+          {% if appt.status == "BOOKED" %}
+          <form method="post" action="{% url 'staff:confirm' appt.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Confirm</button>
+          </form>
+          <a href="{% url 'staff:reschedule' appt.pk %}" class="btn btn-outline-secondary btn-sm">Reschedule</a>
+          {% elif appt.status == "CONFIRMED" %}
+          <form method="post" action="{% url 'staff:collect_sample' appt.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Collect sample</button>
+          </form>
+          <a href="{% url 'staff:reschedule' appt.pk %}" class="btn btn-outline-secondary btn-sm">Reschedule</a>
+          {% elif appt.status == "SAMPLE_COLLECTED" %}
+          <form method="post" action="{% url 'staff:start_processing' appt.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Start processing</button>
+          </form>
+          {% elif appt.status == "REPORT_READY" %}
+          <form method="post" action="{% url 'staff:complete' appt.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Mark completed</button>
+          </form>
+          {% endif %}
+
+          {% if appt.payment and appt.payment.status == "PENDING" %}
+          <form method="post" action="{% url 'staff:settle_payment' appt.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-success btn-sm">Mark paid</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card lab-card p-4 text-center">
+  <p class="mb-3">No appointments match the selected filters.</p>
+  <div><a href="{% url 'staff:queue' %}" class="btn btn-outline-primary">Show all appointments</a></div>
+</div>
+{% endif %}
+{% endblock %}
