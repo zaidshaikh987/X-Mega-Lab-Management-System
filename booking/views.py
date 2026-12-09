@@ -156,8 +156,8 @@ class BookingStep3ReviewView(RoleRequiredMixin, TemplateView):
             messages.error(request, str(exc))
             return redirect("booking:step2")
         clear_cart(request.session)
-        messages.success(request, "Appointment booked. Proceed with payment details.")
-        return redirect(reverse("booking:detail", kwargs={"pk": appointment.pk}))
+        messages.success(request, "Appointment booked. Choose your payment option.")
+        return redirect(reverse("payments:checkout", kwargs={"appointment_pk": appointment.pk}))
 
 
 class AppointmentDetailView(RoleRequiredMixin, TemplateView):
