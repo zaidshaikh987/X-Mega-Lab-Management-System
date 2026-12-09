@@ -35,6 +35,9 @@
   </ul>
 
   <div class="d-flex flex-wrap gap-2">
+    {% if appointment.report %}
+      <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success">Download lab report</a>
+    {% endif %}
     {% if appointment.payment %}
       <a href="{% url 'payments:receipt' appointment.pk %}" class="btn btn-primary">
         View receipt ({{ appointment.payment.get_status_display }})

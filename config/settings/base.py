@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "scheduling",
     "booking",
     "payments",
+    "reports",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

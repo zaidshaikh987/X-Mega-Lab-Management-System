@@ -9,3 +9,4 @@ Append-only engineering decisions with one-line rationale.
 - **D-05 (P1)**: Add root `conftest.py` registering `pytest_plugins = ["tests.conftest"]` so per-app `*/tests/` suites share the fixtures defined in `tests/conftest.py`.
 - **D-06 (P1)**: Set `skip_postgeneration_save = True` with explicit `@factory.post_generation` password hashing in `UserFactory` to satisfy `DeprecationWarning` error gate in `factory-boy==3.3.1`.
 - **D-07 (P5)**: Keep `TimeSlot.objects.select_for_update()` inside `transaction.atomic()` for MySQL row locking and add a per-slot in-process `threading.Lock` guard only when `connection.vendor == "sqlite"` so concurrent threaded tests run deterministically in SQLite dev/test mode.
+- **D-08 (P8)**: Allow `upload_report` when `appointment.status == PROCESSING`, and allow replacing an existing `Report` when `appointment.status == REPORT_READY` and a `Report` row already exists so T-3.5.1 and T-3.5.5 both hold cleanly.
