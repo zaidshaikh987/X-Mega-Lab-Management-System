@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}CityLab Diagnostics — Book a Lab Test{% endblock %}
+
+{% block content %}
+<section class="lab-hero p-4 p-md-5 mb-4 rounded-3">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-8">
+      <p class="text-uppercase fw-semibold small text-teal mb-2">CityLab Diagnostics Front Desk</p>
+      <h1 class="h2 fw-bold mb-3">Book your blood tests and checkups in minutes.</h1>
+      <p class="lead mb-4">Visit our lab or schedule a trained phlebotomist to collect your sample at home.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/" class="btn btn-primary btn-lg">Browse tests</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="row g-3">
+  <div class="col-12 col-md-4">
+    <div class="card lab-card h-100 p-3">
+      <h2 class="h5 fw-semibold">1. Pick your tests</h2>
+      <p class="mb-0 text-muted">Search individual tests or routine health packages with clear prices.</p>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card lab-card h-100 p-3">
+      <h2 class="h5 fw-semibold">2. Choose a slot</h2>
+      <p class="mb-0 text-muted">Select a 30-minute morning or afternoon window at the lab or at home.</p>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card lab-card h-100 p-3">
+      <h2 class="h5 fw-semibold">3. Download your report</h2>
+      <p class="mb-0 text-muted">Track sample progress and download signed PDF reports once ready.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

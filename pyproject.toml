@@ -1,0 +1,108 @@
+[project]
+name = "lab-appointments"
+version = "0.1.0"
+description = "Lab diagnostic online appointment system"
+requires-python = ">=3.10"
+
+# ---------------------------------------------------------------- formatting
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+extend-exclude = "/migrations/"
+
+# ---------------------------------------------------------------------- lint
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["migrations", ".venv", "media", "staticfiles"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "I",    # import sorting
+    "UP",   # pyupgrade
+    "B",    # bugbear
+    "DJ",   # django
+    "SIM",  # simplify
+    "D",    # docstrings
+    "C90",  # mccabe complexity
+]
+ignore = [
+    "D203",   # conflicts with D211
+    "D213",   # conflicts with D212
+    "D400",   # first line period
+    "D401",   # imperative mood
+    "D415",   # first line punctuation
+    "D105",   # magic method docstrings
+    "D106",   # nested class docstrings
+    "D107",   # __init__ docstrings
+    "B008",   # function call in default arg (Django idiom)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/*" = ["D", "E501"]
+"tests/*" = ["D", "E501"]
+"config/settings/*" = ["D"]
+"manage.py" = ["D"]
+"*/apps.py" = ["D"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.lint.isort]
+known-first-party = ["accounts", "booking", "catalog", "core", "dashboard", "feedback", "notifications", "payments", "reports", "scheduling"]
+
+# --------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.dev"
+pythonpath = ["."]
+python_files = ["test_*.py", "*_test.py"]
+testpaths = ["."]
+addopts = [
+    "-q",
+    "--strict-markers",
+    "--strict-config",
+    "--disable-warnings",
+    "--cov=.",
+    "--cov-report=term-missing",
+    "--cov-report=html:htmlcov",
+    "--cov-fail-under=80",
+]
+markers = [
+    "slow: takes over one second",
+    "race: concurrency and locking",
+    "security: permission boundary sweep",
+    "e2e: full workflow chain",
+]
+filterwarnings = ["error::DeprecationWarning"]
+
+# ------------------------------------------------------------------- coverage
+[tool.coverage.run]
+branch = true
+source = ["."]
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "tests/*",
+    "conftest.py",
+    "manage.py",
+    "config/*",
+    ".venv/*",
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = false
+precision = 1
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "def __repr__",
+]

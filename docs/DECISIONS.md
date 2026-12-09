@@ -1,0 +1,8 @@
+# Decisions Log
+
+Append-only engineering decisions with one-line rationale.
+
+- **D-01 (P0)**: Configure MySQL 8.0 via `mysqlclient` as primary database in `base.py`/`prod.py` and allow `dev.py` fallback to SQLite when `DB_ENGINE=sqlite` or `.env` is absent, because no local MySQL credentials were provisioned in this environment.
+- **D-02 (P0)**: Expand `tests/conftest.py` and `tests/factories.py` incrementally across P1–P5 as `accounts`, `catalog`, `scheduling`, and `booking` models land so pytest collection succeeds cleanly in every phase.
+- **D-03 (P0)**: Use `Path(__file__).resolve().parent.parent.parent` for `BASE_DIR` in `config/settings/base.py` because settings live in a split package (`config/settings/`).
+- **D-04 (P0)**: Use `DB_ENGINE` env var and `AUTH_USER_MODEL` set only once `accounts` is added in P1 (default Django user model in P0 bootstrap).
