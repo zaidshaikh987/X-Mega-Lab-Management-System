@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "core",
     "accounts",
     "catalog",
+    "scheduling",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

@@ -6,6 +6,7 @@ from django.test import Client
 
 from accounts.models import LabStaff, Patient
 from catalog.models import Test
+from scheduling.models import TimeSlot
 
 User = get_user_model()
 
@@ -89,4 +90,18 @@ def sample_test(db) -> Test:
         fasting_required=False,
         report_time="6 hours",
         price="350.00",
+    )
+
+
+@pytest.fixture
+def future_slot(db) -> TimeSlot:
+    """A slot with spare capacity, two days out."""
+    from datetime import date, time, timedelta
+
+    day = date.today() + timedelta(days=2)
+    return TimeSlot.objects.create(
+        slot_date=day,
+        start_time=time(9, 0),
+        end_time=time(9, 30),
+        max_bookings=3,
     )

@@ -1,5 +1,6 @@
 """Factories mirroring the seed data shape."""
 
+from datetime import date, time, timedelta
 from decimal import Decimal
 
 import factory
@@ -7,6 +8,7 @@ from django.contrib.auth import get_user_model
 
 from accounts.models import LabStaff, Patient
 from catalog.models import Test, TestPackage
+from scheduling.models import TimeSlot
 
 User = get_user_model()
 
@@ -76,3 +78,15 @@ class TestPackageFactory(factory.django.DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Package {n}")
     description = "Routine screening"
     price = Decimal("1500.00")
+
+
+class TimeSlotFactory(factory.django.DjangoModelFactory):
+    """Open slot."""
+
+    class Meta:
+        model = TimeSlot
+
+    slot_date = factory.LazyFunction(lambda: date.today() + timedelta(days=2))
+    start_time = time(10, 0)
+    end_time = time(10, 30)
+    max_bookings = 5
