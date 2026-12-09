@@ -9,7 +9,7 @@
   <a href="{% url 'dashboard:patients' %}" class="btn btn-outline-primary">Manage patients</a>
 </div>
 
-<form method="get" class="card lab-card p-3 mb-4">
+<form method="get" class="card lab-card p-3 mb-4" data-skeleton-form>
   <div class="row g-2 align-items-end">
     <div class="col-12 col-md-4">
       <label class="form-label fw-semibold" for="dashDate">Bookings date</label>
@@ -30,6 +30,8 @@
     </div>
   </div>
 </form>
+
+{% include "partials/_skeleton_list.html" %}
 
 <div class="row g-3 mb-4">
   <div class="col-12 col-md-6">
@@ -70,7 +72,8 @@
         </table>
       </div>
       {% else %}
-      <p class="text-muted mb-0">No booked tests recorded yet.</p>
+      <p class="text-muted mb-3">No booked tests recorded yet.</p>
+      <div><a href="{% url 'catalog:manage' %}" class="btn btn-outline-primary btn-sm">Open catalog</a></div>
       {% endif %}
     </div>
   </div>
@@ -91,7 +94,8 @@
         {% endfor %}
       </div>
       {% else %}
-      <p class="text-muted mb-0">No feedback matches this filter.</p>
+      <p class="text-muted mb-3">No feedback matches this filter.</p>
+      <div><a href="{% url 'dashboard:index' %}" class="btn btn-outline-primary btn-sm">Clear rating filter</a></div>
       {% endif %}
     </div>
   </div>

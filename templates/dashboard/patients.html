@@ -51,7 +51,8 @@
     </table>
   </div>
   {% else %}
-  <p class="text-muted mb-0">No patients registered yet.</p>
+  <p class="text-muted mb-3">No patients registered yet.</p>
+  <div><a href="{% url 'dashboard:index' %}" class="btn btn-outline-primary btn-sm">Return to dashboard</a></div>
   {% endif %}
 </div>
 {% endblock %}

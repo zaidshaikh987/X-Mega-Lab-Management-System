@@ -11,7 +11,7 @@
     A report is already attached. Uploading a new file replaces the current file.
   </div>
   {% endif %}
-  <form method="post" enctype="multipart/form-data" novalidate>
+  <form method="post" enctype="multipart/form-data" data-validate-blur novalidate>
     {% csrf_token %}
     {% for field in form %}
       {% include "partials/_form_field.html" with field=field %}

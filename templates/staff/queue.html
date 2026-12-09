@@ -8,7 +8,7 @@
   </div>
 </div>
 
-<form method="get" class="card lab-card p-3 mb-4">
+<form method="get" class="card lab-card p-3 mb-4" data-skeleton-form>
   <div class="row g-2 align-items-end">
     <div class="col-12 col-md-4">
       <label class="form-label fw-semibold" for="staffDate">Filter by date</label>
@@ -29,6 +29,8 @@
     </div>
   </div>
 </form>
+
+{% include "partials/_skeleton_list.html" %}
 
 {% if appointments %}
 <div class="row g-3">

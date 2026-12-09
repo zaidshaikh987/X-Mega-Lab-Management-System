@@ -42,7 +42,8 @@
     </table>
   </div>
   {% else %}
-  <p class="mb-0 text-muted">No tests added yet.</p>
+  <p class="mb-3 text-muted">No tests added yet.</p>
+  <div><a href="{% url 'catalog:test_create' %}" class="btn btn-primary btn-sm">Add first test</a></div>
   {% endif %}
 </div>
 
@@ -75,7 +76,8 @@
     </table>
   </div>
   {% else %}
-  <p class="mb-0 text-muted">No packages added yet.</p>
+  <p class="mb-3 text-muted">No packages added yet.</p>
+  <div><a href="{% url 'catalog:package_create' %}" class="btn btn-primary btn-sm">Add first package</a></div>
   {% endif %}
 </div>
 {% endblock %}

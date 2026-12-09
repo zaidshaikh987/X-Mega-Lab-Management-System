@@ -46,14 +46,29 @@ html {
   min-height: 44px;
 }
 
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+}
+
 .nav-link {
   display: inline-flex;
   align-items: center;
 }
 
 .form-check-input {
-  min-width: 22px;
-  min-height: 22px;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.list-unstyled label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
 }
 
 .skip-link {

@@ -59,9 +59,22 @@
     });
   }
 
+  function initFilterSkeletons() {
+    document.querySelectorAll("form[data-skeleton-form]").forEach(function (form) {
+      form.addEventListener("submit", function () {
+        var panel = document.querySelector("[data-skeleton-target]");
+        if (panel) {
+          panel.classList.remove("d-none");
+          panel.setAttribute("aria-busy", "true");
+        }
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initToasts();
     initConfirmModal();
     initBlurValidation();
+    initFilterSkeletons();
   });
 })();
