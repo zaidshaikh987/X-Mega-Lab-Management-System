@@ -8,3 +8,4 @@ Append-only engineering decisions with one-line rationale.
 - **D-04 (P0)**: Use `DB_ENGINE` env var and `AUTH_USER_MODEL` set only once `accounts` is added in P1 (default Django user model in P0 bootstrap).
 - **D-05 (P1)**: Add root `conftest.py` registering `pytest_plugins = ["tests.conftest"]` so per-app `*/tests/` suites share the fixtures defined in `tests/conftest.py`.
 - **D-06 (P1)**: Set `skip_postgeneration_save = True` with explicit `@factory.post_generation` password hashing in `UserFactory` to satisfy `DeprecationWarning` error gate in `factory-boy==3.3.1`.
+- **D-07 (P5)**: Keep `TimeSlot.objects.select_for_update()` inside `transaction.atomic()` for MySQL row locking and add a per-slot in-process `threading.Lock` guard only when `connection.vendor == "sqlite"` so concurrent threaded tests run deterministically in SQLite dev/test mode.

@@ -28,6 +28,15 @@
     <dt class="col-sm-4">Preparation</dt>
     <dd class="col-sm-8">{{ test.preparation_notes|default:"No special preparation required." }}</dd>
   </dl>
-  <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary">Browse more tests</a>
+  <div class="d-flex flex-wrap gap-2">
+    {% if user.is_authenticated and user.role == "PATIENT" %}
+    <form method="post" action="{% url 'booking:cart_add' %}">
+      {% csrf_token %}
+      <input type="hidden" name="test_id" value="{{ test.pk }}">
+      <button type="submit" class="btn btn-primary">Book this test</button>
+    </form>
+    {% endif %}
+    <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary">Browse more tests</a>
+  </div>
 </div>
 {% endblock %}

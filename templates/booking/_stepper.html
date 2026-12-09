@@ -1,0 +1,16 @@
+<nav aria-label="Booking progress">
+  <ol class="lab-stepper">
+    <li class="lab-stepper-item {% if current_step == 1 %}is-active{% elif current_step > 1 %}is-done{% endif %}" {% if current_step == 1 %}aria-current="step"{% endif %}>
+      1. Select tests
+    </li>
+    <li class="lab-stepper-item {% if current_step == 2 %}is-active{% elif current_step > 2 %}is-done{% endif %}" {% if current_step == 2 %}aria-current="step"{% endif %}>
+      2. Slot &amp; collection
+    </li>
+    <li class="lab-stepper-item {% if current_step == 3 %}is-active{% elif current_step > 3 %}is-done{% endif %}" {% if current_step == 3 %}aria-current="step"{% endif %}>
+      3. Review &amp; book
+    </li>
+    <li class="lab-stepper-item {% if current_step == 4 %}is-active{% elif current_step > 4 %}is-done{% endif %}" {% if current_step == 4 %}aria-current="step"{% endif %}>
+      4. Payment
+    </li>
+  </ol>
+</nav>

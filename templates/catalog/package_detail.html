@@ -23,6 +23,15 @@
   {% else %}
   <p class="text-muted">No tests assigned yet.</p>
   {% endif %}
-  <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary">Back to catalog</a>
+  <div class="d-flex flex-wrap gap-2">
+    {% if user.is_authenticated and user.role == "PATIENT" %}
+    <form method="post" action="{% url 'booking:cart_add' %}">
+      {% csrf_token %}
+      <input type="hidden" name="package_id" value="{{ package.pk }}">
+      <button type="submit" class="btn btn-primary">Book this package</button>
+    </form>
+    {% endif %}
+    <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary">Back to catalog</a>
+  </div>
 </div>
 {% endblock %}

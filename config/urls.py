@@ -14,5 +14,6 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("catalog/", include("catalog.urls")),
     path("scheduling/", include("scheduling.urls")),
+    path("booking/", include("booking.urls")),
     path("", TemplateView.as_view(template_name="home.html"), name="home"),
 ]

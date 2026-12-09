@@ -154,10 +154,27 @@ def test_anonymous_patient_edit_redirects_with_next(client, patient):
 
 
 @pytest.mark.django_db
-def test_patient_history_view_access(patient_client, staff_client):
-    """T-3.1.4 base check: Patient sees appointment history view; staff gets 403."""
+def test_patient_history_view_access(patient_client, patient, staff_client, future_slot):
+    """T-3.1.4: Patient history lists only own appointments, newest first."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from tests.factories import AppointmentFactory
+
+    older = AppointmentFactory(patient=patient, slot=future_slot)
+    newer = AppointmentFactory(patient=patient, slot=future_slot)
+    older.booked_at = timezone.now() - timedelta(days=1)
+    older.save(update_fields=["booked_at"])
+    other_patient = PatientFactory()
+    other_appt = AppointmentFactory(patient=other_patient, slot=future_slot)
+
     url = reverse("accounts:history")
-    assert patient_client.get(url).status_code == 200
+    resp = patient_client.get(url)
+    assert resp.status_code == 200
+    listed = list(resp.context["appointments"])
+    assert listed == [newer, older]
+    assert other_appt not in listed
     assert staff_client.get(url).status_code == 403
 
 

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Step 3: Review &amp; confirm — CityLab Diagnostics{% endblock %}
+{% block content %}
+{% include "booking/_stepper.html" with current_step=3 %}
+<div class="card lab-card p-4 mx-auto" style="max-width: 44rem;">
+  <h1 class="h3 fw-bold mb-3">Confirm your appointment details</h1>
+  <div class="p-3 rounded bg-light border mb-3">
+    {% if is_home %}
+    <p class="mb-1 fw-semibold">
+      Home collection — {{ slot.slot_date|date:"j M" }}, {{ slot.start_time|time:"g:i" }}–{{ slot.end_time|time:"g:i A" }}.
+    </p>
+    <p class="mb-1 small text-muted">Our phlebotomist calls 30 min before arrival.</p>
+    <p class="mb-0 small"><strong>Address:</strong> {{ cart.address }}</p>
+    {% else %}
+    <p class="mb-0 fw-semibold">
+      Lab visit — {{ slot.slot_date|date:"j M" }}, {{ slot.start_time|time:"g:i" }}–{{ slot.end_time|time:"g:i A" }}.
+    </p>
+    {% endif %}
+  </div>
+
+  <h2 class="h5 fw-semibold mb-2">Selected items</h2>
+  <ul class="list-group list-group-flush mb-3">
+    {% for test in tests %}
+    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+      <span>{{ test.name }}</span>
+      <span class="price-value fw-semibold">{{ test.formatted_price }}</span>
+    </li>
+    {% endfor %}
+    {% for pkg in packages %}
+    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+      <span>{{ pkg.name }} (Package)</span>
+      <span class="price-value fw-semibold">{{ pkg.formatted_price }}</span>
+    </li>
+    {% endfor %}
+    <li class="list-group-item px-0 d-flex justify-content-between align-items-center fw-bold fs-5">
+      <span>Total</span>
+      <span class="price-value text-teal">{{ formatted_total }}</span>
+    </li>
+  </ul>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary">Confirm booking</button>
+      <a href="{% url 'booking:step2' %}" class="btn btn-outline-secondary">Change slot</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

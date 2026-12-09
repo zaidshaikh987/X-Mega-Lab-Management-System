@@ -21,9 +21,14 @@ def list_patient_appointments(patient: Patient):
     if not apps.is_installed("booking"):
         return []
     appointment_model = apps.get_model("booking", "Appointment")
+    related_names = [
+        field.name
+        for field in appointment_model._meta.get_fields()
+        if field.name in ("slot", "payment", "report")
+    ]
     return (
         appointment_model.objects.filter(patient=patient)
-        .select_related("slot", "payment", "report")
+        .select_related(*related_names)
         .prefetch_related("items__test", "items__package")
         .order_by("-booked_at")
     )

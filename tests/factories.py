@@ -7,6 +7,7 @@ import factory
 from django.contrib.auth import get_user_model
 
 from accounts.models import LabStaff, Patient
+from booking.models import Appointment, AppointmentItem
 from catalog.models import Test, TestPackage
 from scheduling.models import TimeSlot
 
@@ -90,3 +91,27 @@ class TimeSlotFactory(factory.django.DjangoModelFactory):
     start_time = time(10, 0)
     end_time = time(10, 30)
     max_bookings = 5
+
+
+class AppointmentFactory(factory.django.DjangoModelFactory):
+    """Booked appointment."""
+
+    class Meta:
+        model = Appointment
+
+    patient = factory.SubFactory(PatientFactory)
+    slot = factory.SubFactory(TimeSlotFactory)
+    collection_type = "LAB_VISIT"
+    status = "BOOKED"
+    total_amount = Decimal("250.00")
+
+
+class AppointmentItemFactory(factory.django.DjangoModelFactory):
+    """Single line on an appointment."""
+
+    class Meta:
+        model = AppointmentItem
+
+    appointment = factory.SubFactory(AppointmentFactory)
+    test = factory.SubFactory(TestFactory)
+    unit_price = Decimal("250.00")
