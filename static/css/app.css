@@ -42,8 +42,13 @@ html {
 .btn,
 .form-control,
 .form-select,
-.nav-link {
+.nav-link,
+.navbar-toggler {
   min-height: 44px;
+}
+
+.navbar-toggler {
+  min-width: 44px;
 }
 
 .btn {

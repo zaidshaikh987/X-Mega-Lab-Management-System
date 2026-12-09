@@ -155,3 +155,11 @@ def test_staff_queue_defaults_to_today_newest_first(staff_client, patient, futur
 
     all_resp = staff_client.get(reverse("staff:queue"), {"all": "1"})
     assert future_appt in list(all_resp.context["appointments"])
+
+    # Preserves ?all=1 queue filter on transition POST via safe HTTP_REFERER
+    confirm_future = staff_client.post(
+        reverse("staff:confirm", kwargs={"pk": future_appt.pk}),
+        HTTP_REFERER="http://testserver/staff/?all=1",
+    )
+    assert confirm_future.status_code == 302
+    assert confirm_future["Location"] == "http://testserver/staff/?all=1"

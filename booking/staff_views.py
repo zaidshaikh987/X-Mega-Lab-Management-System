@@ -1,10 +1,13 @@
 """Thin staff console views for daily queue, rescheduling, and sample transitions."""
 
 from datetime import date
+from urllib.parse import urlsplit
 
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -68,6 +71,19 @@ class StaffQueueView(RoleRequiredMixin, TemplateView):
         return context
 
 
+def _staff_redirect_target(request) -> str:
+    """Return safe staff queue referer preserving query filters or default queue URL."""
+    queue_path = reverse("staff:queue")
+    referer = request.META.get("HTTP_REFERER", "")
+    if (
+        referer
+        and url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()})
+        and urlsplit(referer).path == queue_path
+    ):
+        return referer
+    return queue_path
+
+
 class _BaseStaffTransitionView(RoleRequiredMixin, View):
     """Shared base POST handler executing a single booking transition helper."""
 
@@ -84,7 +100,7 @@ class _BaseStaffTransitionView(RoleRequiredMixin, View):
             messages.success(request, self.success_message)
         except AppError as exc:
             messages.error(request, str(exc))
-        return redirect("staff:queue")
+        return redirect(_staff_redirect_target(request))
 
 
 class StaffConfirmView(_BaseStaffTransitionView):
@@ -126,7 +142,7 @@ class StaffSettlePaymentView(RoleRequiredMixin, View):
         appointment = get_appointment_by_pk_or_404(pk)
         settle_pay_at_lab(appointment)
         messages.success(request, "Pay-at-lab payment marked paid.")
-        return redirect("staff:queue")
+        return redirect(_staff_redirect_target(request))
 
 
 class StaffRescheduleView(RoleRequiredMixin, FormView):

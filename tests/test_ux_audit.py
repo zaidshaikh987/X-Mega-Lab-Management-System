@@ -28,6 +28,7 @@ def test_base_a11y_landmarks_and_mobile_css_rules(client):
 
     css = Path("static/css/app.css").read_text(encoding="utf-8")
     assert "min-height: 44px" in css
+    assert ".navbar-toggler" in css
     assert "tabular-nums" in css
     assert "prefers-reduced-motion" in css
 
