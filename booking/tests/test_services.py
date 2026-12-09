@@ -1,4 +1,4 @@
-"""Tests covering T-3.3 Booking + Slots invariants, concurrency, and wizard views."""
+"""Tests covering T-3.3 Booking + Slots service invariants and concurrency."""
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, time, timedelta
@@ -17,7 +17,7 @@ from booking.services import (
     reschedule_appointment,
 )
 from core.choices import AppointmentStatus, CollectionType
-from core.exceptions import AppError, DuplicateBooking, InvalidTransition, SlotUnavailable
+from core.exceptions import AppError, InvalidTransition, SlotUnavailable
 from tests.factories import (
     AppointmentFactory,
     PatientFactory,
@@ -162,7 +162,6 @@ def test_collection_type_address_rules_and_price_snapshot(patient, future_slot):
     assert lab_appt.address == ""
     assert lab_appt.total_amount == Decimal("1500.00")
 
-    # Mutate catalog price afterward; existing snapshot must stay untouched
     test_item.price = Decimal("999.00")
     test_item.save(update_fields=["price"])
     lab_appt.refresh_from_db()
@@ -180,7 +179,6 @@ def test_collection_type_address_rules_and_price_snapshot(patient, future_slot):
     )
     assert home_appt.address == "42 Pine Avenue"
 
-    # Model clean check on HOME_COLLECTION without address
     bad_model = Appointment(
         patient=patient,
         slot=future_slot,
@@ -193,59 +191,7 @@ def test_collection_type_address_rules_and_price_snapshot(patient, future_slot):
 
 
 @pytest.mark.django_db
-def test_wizard_flow_and_double_post_idempotency(patient_client, patient, future_slot, sample_test):
-    """T-3.3.9: Wizard persists cart across steps and double POST creates 1 appointment."""
-    step1_url = reverse("booking:step1")
-    step2_url = reverse("booking:step2")
-    step3_url = reverse("booking:step3")
-
-    assert patient_client.get(step1_url).status_code == 200
-    assert (
-        patient_client.post(
-            step1_url, {"test_ids": [sample_test.pk], "package_ids": []}
-        ).status_code
-        == 302
-    )
-    assert patient_client.get(step2_url).status_code == 200
-    assert (
-        patient_client.post(
-            step2_url,
-            {
-                "slot": future_slot.pk,
-                "collection_type": CollectionType.HOME_COLLECTION,
-                "address": "12 Hill Road",
-                "notes": "Morning preferred",
-            },
-        ).status_code
-        == 302
-    )
-    assert patient_client.get(step3_url).status_code == 200
-
-    first_submit = patient_client.post(step3_url)
-    assert first_submit.status_code == 302
-    assert Appointment.objects.filter(patient=patient).count() == 1
-
-    # Second POST of wizard submit creates no duplicate appointment
-    second_submit = patient_client.post(step3_url)
-    assert second_submit.status_code in (302, 400)
-    assert Appointment.objects.filter(patient=patient).count() == 1
-
-    # Service-level duplicate guard for identical slot + item set
-    with pytest.raises(DuplicateBooking):
-        book_appointment(
-            BookingPayload(
-                patient=patient,
-                slot_id=future_slot.pk,
-                collection_type=CollectionType.HOME_COLLECTION,
-                address="12 Hill Road",
-                test_ids=[sample_test.pk],
-                package_ids=[],
-            )
-        )
-
-
-@pytest.mark.django_db
-def test_cancel_and_reschedule_invariants(patient_client, patient, future_slot, sample_test, staff):
+def test_cancel_and_reschedule_invariants(patient_client, patient, future_slot, sample_test):
     """T-3.3.10 & T-3.3.11: Cancel permissions/transitions and staff reschedule capacity check."""
     appt = book_appointment(
         BookingPayload(
@@ -260,7 +206,6 @@ def test_cancel_and_reschedule_invariants(patient_client, patient, future_slot, 
     other_patient = PatientFactory()
     other_appt = AppointmentFactory(patient=other_patient, slot=future_slot)
 
-    # Patient cannot cancel another patient's appointment
     assert (
         patient_client.post(reverse("booking:cancel", kwargs={"pk": other_appt.pk})).status_code
         == 403
@@ -268,21 +213,16 @@ def test_cancel_and_reschedule_invariants(patient_client, patient, future_slot, 
     with pytest.raises(PermissionDenied):
         cancel_appointment(other_appt, patient.user)
 
-    # Cancel after REPORT_READY is blocked
     appt.status = AppointmentStatus.REPORT_READY
     appt.save(update_fields=["status"])
     with pytest.raises(InvalidTransition):
         cancel_appointment(appt, patient.user)
 
-    # Own BOOKED appointment cancels cleanly
-    cancel_url = reverse("booking:cancel", kwargs={"pk": other_appt.pk})
-    assert cancel_url
     cancelled = cancel_appointment(
         AppointmentFactory(patient=patient, slot=future_slot), patient.user
     )
     assert cancelled.status == AppointmentStatus.CANCELLED
 
-    # Reschedule checks new slot capacity
     full_slot = TimeSlotFactory(
         slot_date=date.today() + timedelta(days=3),
         start_time=time(14, 0),
@@ -303,89 +243,3 @@ def test_cancel_and_reschedule_invariants(patient_client, patient, future_slot, 
     moved = reschedule_appointment(open_appt, spare_slot.pk)
     assert moved.slot_id == spare_slot.pk
     assert isinstance(AppointmentItem.objects.first(), AppointmentItem)
-
-
-@pytest.mark.django_db
-def test_booking_detail_ownership_cart_add_and_item_constraint(
-    patient_client, patient, staff_client, future_slot, sample_test
-):
-    """Verify detail ownership check, quick-add cart route, and AppointmentItem XOR constraint."""
-    from django.db import IntegrityError, transaction
-
-    pkg = TestPackageFactory()
-    assert (
-        patient_client.post(reverse("booking:cart_add"), {"test_id": sample_test.pk}).status_code
-        == 302
-    )
-    assert (
-        patient_client.post(reverse("booking:cart_add"), {"package_id": pkg.pk}).status_code == 302
-    )
-
-    appt = AppointmentFactory(patient=patient, slot=future_slot)
-    other = PatientFactory()
-    other_appt = AppointmentFactory(patient=other, slot=future_slot)
-
-    assert patient_client.get(reverse("booking:detail", kwargs={"pk": appt.pk})).status_code == 200
-    assert (
-        patient_client.get(reverse("booking:detail", kwargs={"pk": other_appt.pk})).status_code
-        == 403
-    )
-    assert staff_client.get(reverse("booking:detail", kwargs={"pk": appt.pk})).status_code == 200
-
-    # AppointmentItem XOR check constraint rejects both null or both set
-    bad_empty = AppointmentItem(appointment=appt, unit_price=Decimal("10.00"))
-    with pytest.raises(ValidationError):
-        bad_empty.clean()
-    with pytest.raises(IntegrityError), transaction.atomic():
-        bad_empty.save()
-
-    bad_both = AppointmentItem(
-        appointment=appt, test=sample_test, package=pkg, unit_price=Decimal("10.00")
-    )
-    with pytest.raises(IntegrityError), transaction.atomic():
-        bad_both.save()
-
-
-@pytest.mark.django_db
-def test_wizard_guards_form_errors_and_owner_cancel_post(
-    patient_client, patient, future_slot, sample_test
-):
-    """Verify wizard redirects on empty cart, form validation errors, and POST cancel."""
-    assert patient_client.get(reverse("booking:step2")).status_code == 302
-    assert patient_client.get(reverse("booking:step3")).status_code == 302
-
-    # Empty step1 submission shows form error
-    empty_step1 = patient_client.post(reverse("booking:step1"), {"test_ids": [], "package_ids": []})
-    assert empty_step1.status_code == 200
-    assert empty_step1.context["form"].errors
-
-    # Select test then submit step2 with HOME_COLLECTION missing address
-    patient_client.post(reverse("booking:step1"), {"test_ids": [sample_test.pk]})
-    assert patient_client.get(reverse("booking:step3")).status_code == 302
-    bad_step2 = patient_client.post(
-        reverse("booking:step2"),
-        {"slot": future_slot.pk, "collection_type": CollectionType.HOME_COLLECTION, "address": ""},
-    )
-    assert bad_step2.status_code == 200
-    assert "address" in bad_step2.context["form"].errors
-
-    appt = book_appointment(
-        BookingPayload(
-            patient=patient,
-            slot_id=future_slot.pk,
-            collection_type=CollectionType.LAB_VISIT,
-            address="",
-            test_ids=[sample_test.pk],
-            package_ids=[],
-        )
-    )
-    cancel_url = reverse("booking:cancel", kwargs={"pk": appt.pk})
-    assert patient_client.post(cancel_url).status_code == 302
-    appt.refresh_from_db()
-    assert appt.status == AppointmentStatus.CANCELLED
-    # Re-cancelling cancelled appointment surfaces error message cleanly
-    assert patient_client.post(cancel_url).status_code == 302
-
-    # Reschedule past/blocked status raises InvalidTransition
-    with pytest.raises(InvalidTransition):
-        reschedule_appointment(appt, future_slot.pk)

@@ -25,6 +25,26 @@ def _assert_staff_uploader(user) -> None:
     raise PermissionDenied("Only lab staff may upload reports.")
 
 
+def _save_or_replace_report(
+    locked: Appointment, existing: Report | None, uploaded_file, uploaded_by
+) -> Report:
+    """Create a report or replace the stored file while preserving one row."""
+    if existing is None:
+        return Report.objects.create(
+            appointment=locked,
+            file=uploaded_file,
+            uploaded_by=uploaded_by,
+        )
+    previous_name = existing.file.name
+    storage = existing.file.storage
+    existing.file = uploaded_file
+    existing.uploaded_by = uploaded_by
+    existing.save()
+    if previous_name and previous_name != existing.file.name:
+        transaction.on_commit(lambda: storage.delete(previous_name))
+    return existing
+
+
 def upload_report(appointment: Appointment, uploaded_file, uploaded_by) -> Report:
     """Validate and save a diagnostic report atomically, marking appointment REPORT_READY."""
     _assert_staff_uploader(uploaded_by)
@@ -42,22 +62,7 @@ def upload_report(appointment: Appointment, uploaded_file, uploaded_by) -> Repor
         if not can_upload:
             raise ReportNotAllowed("A report needs a sample in processing.")
 
-        if existing is not None:
-            previous_name = existing.file.name
-            storage = existing.file.storage
-            existing.file = uploaded_file
-            existing.uploaded_by = uploaded_by
-            existing.save()
-            if previous_name and previous_name != existing.file.name:
-                transaction.on_commit(lambda: storage.delete(previous_name))
-            report = existing
-        else:
-            report = Report.objects.create(
-                appointment=locked,
-                file=uploaded_file,
-                uploaded_by=uploaded_by,
-            )
-
+        report = _save_or_replace_report(locked, existing, uploaded_file, uploaded_by)
         if locked.status == AppointmentStatus.PROCESSING:
             mark_report_ready(locked)
 

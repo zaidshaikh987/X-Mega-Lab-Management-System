@@ -150,9 +150,42 @@ def test_settle_pay_at_lab_and_cancelled_appointment_payment_blocked(patient, fu
         )
     )
     assert pending.status == PaymentStatus.PENDING
-    settled = settle_pay_at_lab(appt)
+    # Upgrading PAY_AT_LAB pending payment to ONLINE_DEMO succeeds
+    upgraded = record_payment(
+        PaymentPayload(
+            appointment=appt,
+            amount=Decimal("300.00"),
+            mode=PaymentMode.ONLINE_DEMO,
+            idempotency_key="key-upgrade-1",
+        )
+    )
+    assert upgraded.pk == pending.pk
+    assert upgraded.status == PaymentStatus.PAID
+    # Replaying PAID appointment returns existing payment without duplicating
+    replayed = record_payment(
+        PaymentPayload(
+            appointment=appt,
+            amount=Decimal("300.00"),
+            mode=PaymentMode.ONLINE_DEMO,
+            idempotency_key="key-upgrade-2",
+        )
+    )
+    assert replayed.pk == pending.pk
+
+    appt_desk = AppointmentFactory(
+        patient=patient, slot=future_slot, total_amount=Decimal("200.00")
+    )
+    record_payment(
+        PaymentPayload(
+            appointment=appt_desk,
+            amount=Decimal("200.00"),
+            mode=PaymentMode.PAY_AT_LAB,
+            idempotency_key="key-desk-1",
+        )
+    )
+    settled = settle_pay_at_lab(appt_desk)
     assert settled.status == PaymentStatus.PAID
-    assert settle_pay_at_lab(appt).pk == settled.pk
+    assert settle_pay_at_lab(appt_desk).pk == settled.pk
 
     cancelled_appt = AppointmentFactory(
         patient=patient,

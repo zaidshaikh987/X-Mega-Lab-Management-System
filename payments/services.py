@@ -25,6 +25,19 @@ class PaymentPayload:
     idempotency_key: str
 
 
+def _update_existing_payment(existing: Payment, payload: PaymentPayload) -> Payment:
+    """Return paid record or upgrade a pending pay-at-lab payment."""
+    if existing.status == PaymentStatus.PAID:
+        return existing
+    existing.mode = payload.mode
+    existing.idempotency_key = payload.idempotency_key
+    if payload.mode == PaymentMode.ONLINE_DEMO:
+        existing.status = PaymentStatus.PAID
+        existing.paid_at = timezone.now()
+    existing.save(update_fields=["mode", "idempotency_key", "status", "paid_at"])
+    return existing
+
+
 def record_payment(payload: PaymentPayload) -> Payment:
     """Record or idempotently replay a payment matching appointment total."""
     with transaction.atomic():
@@ -40,15 +53,7 @@ def record_payment(payload: PaymentPayload) -> Payment:
 
         existing_for_appt = Payment.objects.filter(appointment=appointment).first()
         if existing_for_appt is not None:
-            if existing_for_appt.status == PaymentStatus.PAID:
-                return existing_for_appt
-            existing_for_appt.mode = payload.mode
-            existing_for_appt.idempotency_key = payload.idempotency_key
-            if payload.mode == PaymentMode.ONLINE_DEMO:
-                existing_for_appt.status = PaymentStatus.PAID
-                existing_for_appt.paid_at = timezone.now()
-            existing_for_appt.save(update_fields=["mode", "idempotency_key", "status", "paid_at"])
-            return existing_for_appt
+            return _update_existing_payment(existing_for_appt, payload)
 
         is_online = payload.mode == PaymentMode.ONLINE_DEMO
         payment = Payment.objects.create(
