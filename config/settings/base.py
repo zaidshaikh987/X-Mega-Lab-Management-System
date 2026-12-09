@@ -36,6 +36,8 @@ INSTALLED_APPS = [
     "payments",
     "reports",
     "notifications",
+    "feedback",
+    "dashboard",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

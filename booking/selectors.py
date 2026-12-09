@@ -16,7 +16,7 @@ from core.choices import Role
 def get_appointment_queryset() -> QuerySet[Appointment]:
     """Return Appointment queryset preloading related patient, slot, items, and payment."""
     return Appointment.objects.select_related(
-        "patient__user", "slot", "payment", "report"
+        "patient__user", "slot", "payment", "report", "feedback"
     ).prefetch_related(
         "items__test",
         "items__package",

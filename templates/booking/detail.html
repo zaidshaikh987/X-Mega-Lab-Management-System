@@ -38,6 +38,11 @@
     {% if appointment.report %}
       <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success">Download lab report</a>
     {% endif %}
+    {% if user.role == "PATIENT" and not appointment.feedback %}
+      {% if appointment.status == "REPORT_READY" or appointment.status == "COMPLETED" %}
+      <a href="{% url 'feedback:create' appointment.pk %}" class="btn btn-outline-primary">Leave feedback</a>
+      {% endif %}
+    {% endif %}
     {% if appointment.payment %}
       <a href="{% url 'payments:receipt' appointment.pk %}" class="btn btn-primary">
         View receipt ({{ appointment.payment.get_status_display }})

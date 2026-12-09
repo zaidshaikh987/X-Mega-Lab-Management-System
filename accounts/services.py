@@ -136,3 +136,16 @@ def update_patient_profile(patient: Patient, payload: ProfilePayload) -> Patient
             patient.user.save(update_fields=["mobile"])
         logger.info("Patient profile updated user_id=%s", patient.user_id)
         return patient
+
+
+def toggle_patient_active(patient: Patient) -> Patient:
+    """Toggle a patient user account's active status inside a transaction."""
+    with transaction.atomic():
+        patient.user.is_active = not patient.user.is_active
+        patient.user.save(update_fields=["is_active"])
+        logger.info(
+            "Patient account active state changed user_id=%s is_active=%s",
+            patient.user_id,
+            patient.user.is_active,
+        )
+        return patient

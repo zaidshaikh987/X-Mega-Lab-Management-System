@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Patient accounts — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Registered patients</h1>
+    <p class="text-muted mb-0">Activate or deactivate patient portal access.</p>
+  </div>
+  <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary">Back to dashboard</a>
+</div>
+
+<div class="card lab-card p-3">
+  {% if patients %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Mobile</th>
+          <th>Account</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pat in patients %}
+        <tr>
+          <td>{{ pat.full_name }}</td>
+          <td>{{ pat.user.email }}</td>
+          <td>{{ pat.user.mobile }}</td>
+          <td>
+            {% if pat.user.is_active %}
+            <span class="status-chip status-report_ready">Active</span>
+            {% else %}
+            <span class="status-chip status-cancelled">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="{% url 'dashboard:toggle_patient_active' pat.pk %}">
+              {% csrf_token %}
+              {% if pat.user.is_active %}
+              <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm-message="Deactivate account for {{ pat.full_name }}?">Deactivate</button>
+              {% else %}
+              <button type="submit" class="btn btn-outline-primary btn-sm">Activate</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted mb-0">No patients registered yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

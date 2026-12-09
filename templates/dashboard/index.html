@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Admin dashboard — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Operations dashboard</h1>
+    <p class="text-muted mb-0">Daily bookings, paid revenue, popular tests, and patient feedback.</p>
+  </div>
+  <a href="{% url 'dashboard:patients' %}" class="btn btn-outline-primary">Manage patients</a>
+</div>
+
+<form method="get" class="card lab-card p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4">
+      <label class="form-label fw-semibold" for="dashDate">Bookings date</label>
+      <input id="dashDate" type="date" name="date" value="{{ selected_date }}" class="form-control">
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label fw-semibold" for="ratingFilter">Feedback rating</label>
+      <select id="ratingFilter" name="rating" class="form-select">
+        <option value="">All ratings</option>
+        {% for val in rating_options %}
+        <option value="{{ val }}" {% if val|stringformat:"s" == selected_rating %}selected{% endif %}>{{ val }} / 5</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">Update view</button>
+      <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="card lab-card p-3">
+      <p class="small text-muted mb-1">Bookings for {{ summary.target_date|date:"j M Y" }}</p>
+      <p class="h2 fw-bold tabular-nums mb-0">{{ summary.daily_bookings }}</p>
+    </div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="card lab-card p-3">
+      <p class="small text-muted mb-1">Paid revenue</p>
+      <p class="h2 fw-bold price-value text-teal mb-0">{{ summary.formatted_revenue }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-5">
+    <div class="card lab-card p-3 h-100">
+      <h2 class="h5 fw-semibold mb-3">Top 10 booked tests</h2>
+      {% if summary.top_tests %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Test</th>
+              <th class="text-end">Bookings</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in summary.top_tests %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td class="text-end tabular-nums fw-semibold">{{ row.booking_count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted mb-0">No booked tests recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card lab-card p-3 h-100">
+      <h2 class="h5 fw-semibold mb-3">Patient feedback</h2>
+      {% if summary.feedback_items %}
+      <div class="list-group list-group-flush">
+        {% for item in summary.feedback_items %}
+        <div class="list-group-item px-0">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-semibold">{{ item.appointment.patient.full_name }}</span>
+            <span class="badge text-bg-light border">Rating: {{ item.rating }}/5</span>
+          </div>
+          <p class="mb-0 small">{{ item.comments|default:"No written comments." }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted mb-0">No feedback matches this filter.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
