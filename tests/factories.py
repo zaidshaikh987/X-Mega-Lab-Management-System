@@ -1,9 +1,12 @@
 """Factories mirroring the seed data shape."""
 
+from decimal import Decimal
+
 import factory
 from django.contrib.auth import get_user_model
 
 from accounts.models import LabStaff, Patient
+from catalog.models import Test, TestPackage
 
 User = get_user_model()
 
@@ -48,3 +51,28 @@ class LabStaffFactory(factory.django.DjangoModelFactory):
 
     user = factory.SubFactory(UserFactory)
     designation = "Technician"
+
+
+class TestFactory(factory.django.DjangoModelFactory):
+    """Catalog test."""
+
+    class Meta:
+        model = Test
+
+    name = factory.Sequence(lambda n: f"Test {n}")
+    category = "Biochemistry"
+    sample_type = "Blood"
+    fasting_required = False
+    report_time = "4 hours"
+    price = Decimal("250.00")
+
+
+class TestPackageFactory(factory.django.DjangoModelFactory):
+    """Health package."""
+
+    class Meta:
+        model = TestPackage
+
+    name = factory.Sequence(lambda n: f"Package {n}")
+    description = "Routine screening"
+    price = Decimal("1500.00")

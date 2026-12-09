@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ package.name }} — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'catalog:list' %}" class="text-decoration-none">&larr; Back to catalog</a>
+</div>
+<div class="card lab-card p-4 mx-auto" style="max-width: 42rem;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <h1 class="h3 fw-bold mb-0">{{ package.name }}</h1>
+    <span class="price-value fs-4 fw-bold text-teal">{{ package.formatted_price }}</span>
+  </div>
+  <p class="text-muted">{{ package.description|default:"Comprehensive health checkup package." }}</p>
+  <h2 class="h5 fw-semibold mt-3 mb-2">Included tests</h2>
+  {% if package.tests.all %}
+  <ul class="list-group list-group-flush mb-3">
+    {% for test in package.tests.all %}
+    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+      <span>{{ test.name }} ({{ test.sample_type }})</span>
+      <span class="small text-muted">{{ test.report_time }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-muted">No tests assigned yet.</p>
+  {% endif %}
+  <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary">Back to catalog</a>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Save health package — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="card lab-card p-4 mx-auto" style="max-width: 38rem;">
+  <h1 class="h3 fw-bold mb-3">{% if object %}Edit package{% else %}Add health package{% endif %}</h1>
+  <form method="post" data-validate-blur novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      {% include "partials/_form_field.html" with field=field %}
+    {% endfor %}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Save package</button>
+      <a href="{% url 'catalog:manage' %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

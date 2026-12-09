@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Browse lab tests & packages — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Tests &amp; health packages</h1>
+    <p class="text-muted mb-0">Clear prices, fasting guidance, and report turnaround times.</p>
+  </div>
+  {% if user.is_authenticated and user.role == "ADMIN" or user.is_superuser %}
+  <a href="{% url 'catalog:manage' %}" class="btn btn-outline-primary">Manage catalog</a>
+  {% endif %}
+</div>
+
+<form method="get" class="card lab-card p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-5">
+      <label class="form-label fw-semibold" for="catalogSearch">Search test or package</label>
+      <input id="catalogSearch" type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search by name or category">
+    </div>
+    <div class="col-12 col-md-3">
+      <label class="form-label fw-semibold" for="categoryFilter">Category</label>
+      <select id="categoryFilter" name="category" class="form-select">
+        <option value="">All categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-2">
+      <label class="form-label fw-semibold" for="sampleFilter">Sample type</label>
+      <select id="sampleFilter" name="sample_type" class="form-select">
+        <option value="">All samples</option>
+        {% for sample in sample_types %}
+        <option value="{{ sample }}" {% if sample == selected_sample_type %}selected{% endif %}>{{ sample }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">Filter</button>
+    </div>
+  </div>
+</form>
+
+<h2 class="h4 fw-semibold mb-3">Diagnostic tests</h2>
+{% if tests %}
+<div class="row g-3 mb-4">
+  {% for test in tests %}
+  <div class="col-12 col-md-6 col-lg-4">
+    <div class="card lab-card h-100 p-3 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h3 class="h5 fw-semibold mb-0">
+            <a href="{% url 'catalog:test_detail' test.pk %}" class="text-decoration-none text-dark">{{ test.name }}</a>
+          </h3>
+          {% if not test.is_active %}
+          <span class="badge text-bg-secondary">Inactive</span>
+          {% endif %}
+        </div>
+        <p class="small text-muted mb-2">{{ test.category }} · {{ test.sample_type }} sample</p>
+        <p class="small mb-3">
+          {% if test.fasting_required %}Fasting required{% if test.fasting_hours %} ({{ test.fasting_hours }} hours){% endif %}{% else %}No fasting needed{% endif %}
+          · Report in {{ test.report_time }}
+        </p>
+      </div>
+      <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+        <span class="price-value fw-bold">{{ test.formatted_price }}</span>
+        <a href="{% url 'catalog:test_detail' test.pk %}" class="btn btn-outline-primary btn-sm">Details</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card lab-card p-4 text-center mb-4">
+  <p class="mb-3">No matching tests found.</p>
+  <div><a href="{% url 'catalog:list' %}" class="btn btn-outline-primary">Show all tests</a></div>
+</div>
+{% endif %}
+
+<h2 class="h4 fw-semibold mb-3">Health packages</h2>
+{% if packages %}
+<div class="row g-3">
+  {% for pkg in packages %}
+  <div class="col-12 col-md-6">
+    <div class="card lab-card h-100 p-3 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h3 class="h5 fw-semibold mb-0">
+            <a href="{% url 'catalog:package_detail' pkg.pk %}" class="text-decoration-none text-dark">{{ pkg.name }}</a>
+          </h3>
+          {% if not pkg.is_active %}
+          <span class="badge text-bg-secondary">Inactive</span>
+          {% endif %}
+        </div>
+        <p class="small text-muted mb-3">{{ pkg.description|default:"Routine diagnostic panel." }}</p>
+      </div>
+      <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+        <span class="price-value fw-bold">{{ pkg.formatted_price }}</span>
+        <a href="{% url 'catalog:package_detail' pkg.pk %}" class="btn btn-outline-primary btn-sm">View tests</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card lab-card p-4 text-center">
+  <p class="mb-0">No health packages listed yet.</p>
+</div>
+{% endif %}
+{% endblock %}

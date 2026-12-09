@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ test.name }} — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'catalog:list' %}" class="text-decoration-none">&larr; Back to catalog</a>
+</div>
+<div class="card lab-card p-4 mx-auto" style="max-width: 42rem;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <p class="small text-muted mb-1">{{ test.category }}</p>
+      <h1 class="h3 fw-bold mb-0">{{ test.name }}</h1>
+    </div>
+    <span class="price-value fs-4 fw-bold text-teal">{{ test.formatted_price }}</span>
+  </div>
+  <dl class="row mb-3">
+    <dt class="col-sm-4">Sample type</dt>
+    <dd class="col-sm-8">{{ test.sample_type }}</dd>
+    <dt class="col-sm-4">Fasting</dt>
+    <dd class="col-sm-8">
+      {% if test.fasting_required %}
+        Fasting required{% if test.fasting_hours %} ({{ test.fasting_hours }} hours){% endif %}
+      {% else %}
+        No fasting needed
+      {% endif %}
+    </dd>
+    <dt class="col-sm-4">Report ready</dt>
+    <dd class="col-sm-8">{{ test.report_time }}</dd>
+    <dt class="col-sm-4">Preparation</dt>
+    <dd class="col-sm-8">{{ test.preparation_notes|default:"No special preparation required." }}</dd>
+  </dl>
+  <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary">Browse more tests</a>
+</div>
+{% endblock %}

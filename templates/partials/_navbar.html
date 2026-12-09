@@ -9,10 +9,18 @@
         <li class="nav-item">
           <a class="nav-link" href="{% url 'home' %}">Home</a>
         </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'catalog:list' %}">Tests &amp; Packages</a>
+        </li>
         {% if user.is_authenticated %}
           {% if user.role == "PATIENT" %}
           <li class="nav-item">
             <a class="nav-link" href="{% url 'accounts:history' %}">My Appointments</a>
+          </li>
+          {% endif %}
+          {% if user.role == "ADMIN" or user.is_superuser %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'catalog:manage' %}">Manage Catalog</a>
           </li>
           {% endif %}
           <li class="nav-item">

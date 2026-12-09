@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Confirm delete — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="card lab-card p-4 mx-auto" style="max-width: 34rem;">
+  <h1 class="h4 fw-bold mb-2">Remove {{ object.name }}?</h1>
+  <p class="text-muted mb-4">This permanently deletes the item if it has no booked appointments.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-danger">Delete</button>
+      <a href="{% url 'catalog:manage' %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

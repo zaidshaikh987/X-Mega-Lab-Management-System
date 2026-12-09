@@ -12,5 +12,6 @@ handler500 = "core.views.server_error_view"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
+    path("catalog/", include("catalog.urls")),
     path("", TemplateView.as_view(template_name="home.html"), name="home"),
 ]

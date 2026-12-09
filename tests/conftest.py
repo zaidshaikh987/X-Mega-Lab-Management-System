@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client
 
 from accounts.models import LabStaff, Patient
+from catalog.models import Test
 
 User = get_user_model()
 
@@ -76,3 +77,16 @@ def admin_client(admin_user) -> Client:
     client = Client()
     client.force_login(admin_user)
     return client
+
+
+@pytest.fixture
+def sample_test(db) -> Test:
+    """A cheap, available test."""
+    return Test.objects.create(
+        name="Complete Blood Count",
+        category="Haematology",
+        sample_type="Blood",
+        fasting_required=False,
+        report_time="6 hours",
+        price="350.00",
+    )
