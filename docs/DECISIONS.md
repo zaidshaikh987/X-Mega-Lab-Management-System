@@ -6,3 +6,5 @@ Append-only engineering decisions with one-line rationale.
 - **D-02 (P0)**: Expand `tests/conftest.py` and `tests/factories.py` incrementally across P1–P5 as `accounts`, `catalog`, `scheduling`, and `booking` models land so pytest collection succeeds cleanly in every phase.
 - **D-03 (P0)**: Use `Path(__file__).resolve().parent.parent.parent` for `BASE_DIR` in `config/settings/base.py` because settings live in a split package (`config/settings/`).
 - **D-04 (P0)**: Use `DB_ENGINE` env var and `AUTH_USER_MODEL` set only once `accounts` is added in P1 (default Django user model in P0 bootstrap).
+- **D-05 (P1)**: Add root `conftest.py` registering `pytest_plugins = ["tests.conftest"]` so per-app `*/tests/` suites share the fixtures defined in `tests/conftest.py`.
+- **D-06 (P1)**: Set `skip_postgeneration_save = True` with explicit `@factory.post_generation` password hashing in `UserFactory` to satisfy `DeprecationWarning` error gate in `factory-boy==3.3.1`.
