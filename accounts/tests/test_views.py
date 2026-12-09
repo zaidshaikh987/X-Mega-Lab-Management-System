@@ -1,0 +1,215 @@
+"""View and permission tests covering T-3.1 Patient Management."""
+
+import pytest
+from django.core.cache import cache
+from django.urls import reverse
+
+from accounts.models import Patient, User
+from core.choices import Gender, Role
+from tests.factories import PatientFactory
+
+
+@pytest.mark.django_db
+def test_registration_creates_patient_and_rejects_duplicates(client):
+    """T-3.1.1 & T-3.1.2: Register patient and reject duplicate email, mobile, weak password."""
+    url = reverse("accounts:register")
+    assert client.get(url).status_code == 200
+
+    # Weak password rejected
+    weak_resp = client.post(
+        url,
+        {
+            "full_name": "Meera Nair",
+            "email": "meera@example.test",
+            "mobile": "9811122233",
+            "gender": Gender.FEMALE,
+            "address": "10 Park Street",
+            "password1": "123456",
+            "password2": "123456",
+        },
+    )
+    assert weak_resp.status_code == 200
+    assert not User.objects.filter(email="meera@example.test").exists()
+
+    # Valid registration succeeds
+    ok_resp = client.post(
+        url,
+        {
+            "full_name": "Meera Nair",
+            "email": "meera@example.test",
+            "mobile": "9811122233",
+            "gender": Gender.FEMALE,
+            "address": "10 Park Street",
+            "password1": "CorrectHorse9Battery",
+            "password2": "CorrectHorse9Battery",
+        },
+    )
+    assert ok_resp.status_code == 302
+    user = User.objects.get(email="meera@example.test")
+    assert user.role == Role.PATIENT
+    assert user.password != "CorrectHorse9Battery"
+    assert Patient.objects.filter(user=user).exists()
+
+    # Duplicate email and mobile rejected with field errors
+    client.logout()
+    dup_resp = client.post(
+        url,
+        {
+            "full_name": "Duplicate",
+            "email": "meera@example.test",
+            "mobile": "9811122233",
+            "gender": Gender.FEMALE,
+            "address": "10 Park Street",
+            "password1": "CorrectHorse9Battery",
+            "password2": "CorrectHorse9Battery",
+        },
+    )
+    assert dup_resp.status_code == 200
+    assert "email" in dup_resp.context["form"].errors
+    assert "mobile" in dup_resp.context["form"].errors
+
+
+@pytest.mark.django_db
+def test_login_logout_and_throttling(client, patient):
+    """Verify login, logout, and 5-attempt login lockout."""
+    cache.clear()
+    login_url = reverse("accounts:login")
+    for _ in range(5):
+        resp = client.post(
+            login_url,
+            {"username": patient.user.email, "password": "WrongPassword99"},
+        )
+        assert resp.status_code == 200
+
+    # 6th attempt even with valid password is throttled
+    blocked = client.post(
+        login_url,
+        {"username": patient.user.email, "password": "CorrectHorse9Battery"},
+    )
+    assert blocked.status_code == 200
+    assert b"Too many failed login attempts" in blocked.content
+
+    cache.clear()
+    ok = client.post(
+        login_url,
+        {"username": patient.user.email, "password": "CorrectHorse9Battery"},
+    )
+    assert ok.status_code == 302
+    assert client.post(reverse("accounts:logout")).status_code == 302
+
+
+@pytest.mark.django_db
+def test_authenticated_user_redirected_from_guest_auth_routes(patient_client):
+    """Redirect already signed-in users away from login and register."""
+    assert patient_client.get(reverse("accounts:login")).status_code == 302
+    assert patient_client.get(reverse("accounts:register")).status_code == 302
+
+
+@pytest.mark.django_db
+def test_profile_edit_owner_succeeds_other_patient_403(patient_client, patient, staff_client):
+    """T-3.1.3: Owner edits own profile; another patient gets 403."""
+    other_patient = PatientFactory()
+    own_url = reverse("accounts:patient_edit", kwargs={"pk": patient.pk})
+    other_url = reverse("accounts:patient_edit", kwargs={"pk": other_patient.pk})
+
+    assert patient_client.get(reverse("accounts:profile")).status_code == 200
+    resp = patient_client.post(
+        own_url,
+        {
+            "full_name": "Asha Updated",
+            "mobile": patient.user.mobile,
+            "gender": Gender.FEMALE,
+            "address": "New Address",
+        },
+    )
+    assert resp.status_code == 302
+    patient.refresh_from_db()
+    assert patient.full_name == "Asha Updated"
+
+    assert patient_client.get(other_url).status_code == 403
+    assert patient_client.post(other_url, {"full_name": "Hack"}).status_code == 403
+    assert staff_client.get(own_url).status_code == 403
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "url_name",
+    ["accounts:profile", "accounts:history"],
+)
+def test_anonymous_redirects_to_login_with_next(client, url_name):
+    """T-3.1.5: Anonymous access to protected /accounts/ routes redirects with ?next=."""
+    target = reverse(url_name)
+    resp = client.get(target)
+    assert resp.status_code == 302
+    assert f"?next={target}" in resp["Location"]
+
+
+@pytest.mark.django_db
+def test_anonymous_patient_edit_redirects_with_next(client, patient):
+    """T-3.1.5: Anonymous access to patient edit redirects with ?next=."""
+    target = reverse("accounts:patient_edit", kwargs={"pk": patient.pk})
+    resp = client.get(target)
+    assert resp.status_code == 302
+    assert f"?next={target}" in resp["Location"]
+
+
+@pytest.mark.django_db
+def test_patient_history_view_access(patient_client, staff_client):
+    """T-3.1.4 base check: Patient sees appointment history view; staff gets 403."""
+    url = reverse("accounts:history")
+    assert patient_client.get(url).status_code == 200
+    assert staff_client.get(url).status_code == 403
+
+
+@pytest.mark.django_db
+def test_login_deactivated_user_and_next_redirect(client, patient):
+    """Deactivated users cannot log in; valid login respects safe ?next=."""
+    patient.user.is_active = False
+    patient.user.save(update_fields=["is_active"])
+    resp = client.post(
+        reverse("accounts:login"),
+        {"username": patient.user.email, "password": "CorrectHorse9Battery"},
+    )
+    assert resp.status_code == 200
+    assert b"deactivated" in resp.content
+
+    patient.user.is_active = True
+    patient.user.save(update_fields=["is_active"])
+    next_url = reverse("accounts:profile")
+    ok = client.post(
+        f"{reverse('accounts:login')}?next={next_url}",
+        {"username": patient.user.email, "password": "CorrectHorse9Battery"},
+    )
+    assert ok.status_code == 302
+    assert ok["Location"] == next_url
+
+
+@pytest.mark.django_db
+def test_mismatched_passwords_and_duplicate_profile_mobile(client, patient_client, patient):
+    """Form validation rejects mismatched passwords and colliding mobile edits."""
+    mismatch = client.post(
+        reverse("accounts:register"),
+        {
+            "full_name": "Test User",
+            "email": "mismatch@example.test",
+            "mobile": "9822233344",
+            "gender": Gender.OTHER,
+            "password1": "CorrectHorse9Battery",
+            "password2": "DifferentPassword99",
+        },
+    )
+    assert mismatch.status_code == 200
+    assert "password2" in mismatch.context["form"].errors
+
+    other = PatientFactory()
+    dup_mobile = patient_client.post(
+        reverse("accounts:patient_edit", kwargs={"pk": patient.pk}),
+        {
+            "full_name": "Asha Menon",
+            "mobile": other.user.mobile,
+            "gender": Gender.FEMALE,
+            "address": "12 Hill Road",
+        },
+    )
+    assert dup_mobile.status_code == 200
+    assert "mobile" in dup_mobile.context["form"].errors

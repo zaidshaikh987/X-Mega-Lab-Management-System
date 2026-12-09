@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}My profile — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="card lab-card p-4 mx-auto" style="max-width: 36rem;">
+  <div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Account profile</h1>
+      <p class="text-muted mb-0">{{ user.get_role_display }}</p>
+    </div>
+    {% if patient %}
+    <a href="{% url 'accounts:patient_edit' patient.pk %}" class="btn btn-outline-primary">Edit details</a>
+    {% endif %}
+  </div>
+  <dl class="row mb-0">
+    <dt class="col-sm-4">Email</dt>
+    <dd class="col-sm-8">{{ user.email }}</dd>
+    <dt class="col-sm-4">Mobile</dt>
+    <dd class="col-sm-8">{{ user.mobile }}</dd>
+    {% if patient %}
+    <dt class="col-sm-4">Full name</dt>
+    <dd class="col-sm-8">{{ patient.full_name }}</dd>
+    <dt class="col-sm-4">Gender</dt>
+    <dd class="col-sm-8">{{ patient.get_gender_display }}</dd>
+    <dt class="col-sm-4">Date of birth</dt>
+    <dd class="col-sm-8">{{ patient.dob|default:"Not provided" }}</dd>
+    <dt class="col-sm-4">Home address</dt>
+    <dd class="col-sm-8">{{ patient.address|default:"Not provided" }}</dd>
+    {% endif %}
+  </dl>
+</div>
+{% endblock %}

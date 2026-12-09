@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}My appointments — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">My appointments</h1>
+</div>
+
+{% if appointments %}
+<div class="row g-3">
+  {% for appointment in appointments %}
+  <div class="col-12">
+    <div class="card lab-card p-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+          <span class="fw-semibold">Appointment #{{ appointment.pk }}</span>
+          <span class="text-muted ms-2">{{ appointment.slot.slot_date }} · {{ appointment.slot.start_time|time:"g:i A" }}</span>
+        </div>
+        {% include "partials/_status_chip.html" with status=appointment.status label=appointment.get_status_display %}
+      </div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="price-value fw-semibold">{{ appointment.total_amount }} INR</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card lab-card p-4 text-center">
+  <p class="mb-3">No appointments yet. Browse tests.</p>
+  <div>
+    <a href="{% url 'home' %}" class="btn btn-primary">Browse tests</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
