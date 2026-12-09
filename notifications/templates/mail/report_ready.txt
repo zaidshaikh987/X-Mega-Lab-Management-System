@@ -1,0 +1,8 @@
+Hello {{ appointment.patient.full_name }},
+
+Your diagnostic report for appointment #{{ appointment.pk }} ({{ appointment.slot.slot_date|date:"Y-m-d" }}) is ready.
+
+Sign in to your CityLab Diagnostics account to download your report securely.
+
+Thank you,
+CityLab Diagnostics

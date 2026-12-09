@@ -1,0 +1,8 @@
+Hello {{ appointment.patient.full_name }},
+
+Your appointment #{{ appointment.pk }} has been rescheduled.
+
+New date: {{ appointment.slot.slot_date|date:"Y-m-d" }}
+New time slot: {{ appointment.slot.start_time|time:"g:i A" }} - {{ appointment.slot.end_time|time:"g:i A" }}
+
+Please reply or call our front desk if you need another time window.

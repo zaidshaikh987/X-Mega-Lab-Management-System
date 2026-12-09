@@ -1,0 +1,9 @@
+Hello {{ appointment.patient.full_name }},
+
+Your appointment #{{ appointment.pk }} status is now: {{ appointment.get_status_display }}.
+
+Appointment date: {{ appointment.slot.slot_date|date:"Y-m-d" }}
+Time slot: {{ appointment.slot.start_time|time:"g:i A" }} - {{ appointment.slot.end_time|time:"g:i A" }}
+
+Thank you,
+CityLab Diagnostics

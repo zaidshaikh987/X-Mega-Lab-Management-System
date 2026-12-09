@@ -1,0 +1,10 @@
+Hello {{ appointment.patient.full_name }},
+
+Your appointment #{{ appointment.pk }} at CityLab Diagnostics is booked.
+
+Date: {{ appointment.slot.slot_date|date:"Y-m-d" }}
+Time slot: {{ appointment.slot.start_time|time:"g:i A" }} - {{ appointment.slot.end_time|time:"g:i A" }}
+Collection mode: {{ appointment.get_collection_type_display }}
+Total amount: {{ appointment.formatted_total }}
+
+Thank you for choosing CityLab Diagnostics.
