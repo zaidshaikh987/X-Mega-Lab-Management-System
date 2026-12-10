@@ -5,13 +5,24 @@ from datetime import date
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
-from django.views.generic import TemplateView
+from django.views.generic import FormView, TemplateView
 
-from accounts.selectors import get_patient_queryset
-from accounts.services import toggle_patient_active
-from core.choices import Role
+from accounts.forms import StaffCreationForm
+from accounts.selectors import get_patient_queryset, get_staff_queryset
+from accounts.services import (
+    StaffCreationPayload,
+    create_lab_staff,
+    toggle_patient_active,
+    toggle_staff_active,
+)
+from core.choices import PaymentMode, PaymentStatus, Role
 from core.mixins import RoleRequiredMixin
-from dashboard.selectors import build_dashboard_summary, list_patients_for_admin
+from dashboard.selectors import (
+    build_dashboard_summary,
+    list_patients_for_admin,
+    list_payments_for_admin,
+    list_staff_for_admin,
+)
 
 
 def _parse_date_param(raw_date: str | None) -> date:
@@ -83,3 +94,76 @@ class DashboardTogglePatientView(RoleRequiredMixin, View):
         state = "activated" if updated.user.is_active else "deactivated"
         messages.success(request, f"Patient account {state}.")
         return redirect("dashboard:patients")
+
+
+class DashboardStaffView(RoleRequiredMixin, TemplateView):
+    """List laboratory staff accounts and allow activation toggling."""
+
+    required_roles = (Role.ADMIN,)
+    template_name = "dashboard/staff.html"
+
+    def get_context_data(self, **kwargs):
+        """Provide lab staff list with linked user active states."""
+        context = super().get_context_data(**kwargs)
+        context["staff_members"] = list_staff_for_admin()
+        return context
+
+
+class DashboardStaffCreateView(RoleRequiredMixin, FormView):
+    """Allow an administrator to onboard a new lab staff account."""
+
+    required_roles = (Role.ADMIN,)
+    template_name = "dashboard/staff_form.html"
+    form_class = StaffCreationForm
+
+    def form_valid(self, form):
+        """Create lab staff user and profile atomically."""
+        cleaned = form.cleaned_data
+        create_lab_staff(
+            StaffCreationPayload(
+                email=cleaned["email"],
+                mobile=cleaned["mobile"],
+                password=cleaned["password1"],
+                designation=cleaned["designation"],
+            )
+        )
+        messages.success(self.request, "Lab staff account created.")
+        return redirect("dashboard:staff")
+
+
+class DashboardToggleStaffView(RoleRequiredMixin, View):
+    """Deactivate or reactivate a lab staff account via POST."""
+
+    required_roles = (Role.ADMIN,)
+    http_method_names = ["post"]
+
+    def post(self, request, pk: int):
+        """Toggle target staff user's is_active flag and redirect back."""
+        lab_staff = get_object_or_404(get_staff_queryset(), pk=pk)
+        updated = toggle_staff_active(lab_staff)
+        state = "activated" if updated.user.is_active else "deactivated"
+        messages.success(request, f"Lab staff account {state}.")
+        return redirect("dashboard:staff")
+
+
+class DashboardPaymentsView(RoleRequiredMixin, TemplateView):
+    """Display filterable payment records for administrator review."""
+
+    required_roles = (Role.ADMIN,)
+    template_name = "dashboard/payments.html"
+
+    def get_context_data(self, **kwargs):
+        """Provide payment records filtered by optional status and mode."""
+        context = super().get_context_data(**kwargs)
+        selected_status = self.request.GET.get("status", "").strip()
+        selected_mode = self.request.GET.get("mode", "").strip()
+        context.update(
+            {
+                "payments": list_payments_for_admin(status=selected_status, mode=selected_mode),
+                "selected_status": selected_status,
+                "selected_mode": selected_mode,
+                "status_choices": PaymentStatus.choices,
+                "mode_choices": PaymentMode.choices,
+            }
+        )
+        return context

@@ -72,13 +72,14 @@ class StaffQueueView(RoleRequiredMixin, TemplateView):
 
 
 def _staff_redirect_target(request) -> str:
-    """Return safe staff queue referer preserving query filters or default queue URL."""
+    """Return safe staff queue or admin payment referer preserving active filters."""
     queue_path = reverse("staff:queue")
+    allowed_paths = {queue_path, reverse("dashboard:payments")}
     referer = request.META.get("HTTP_REFERER", "")
     if (
         referer
         and url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()})
-        and urlsplit(referer).path == queue_path
+        and urlsplit(referer).path in allowed_paths
     ):
         return referer
     return queue_path

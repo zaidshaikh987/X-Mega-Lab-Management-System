@@ -40,6 +40,7 @@
 
   <div class="d-flex flex-wrap gap-2">
     {% if appointment.report %}
+      <a href="{% url 'reports:download' appointment.report.pk %}?inline=1" target="_blank" rel="noopener" class="btn btn-outline-success">View report</a>
       <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success">Download lab report</a>
     {% endif %}
     {% if user.role == "PATIENT" and not appointment.feedback %}

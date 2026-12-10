@@ -76,6 +76,7 @@
           <a href="{% url 'reports:upload' appt.pk %}" class="btn btn-primary btn-sm">Upload report</a>
           {% elif appt.status == "REPORT_READY" %}
           {% if appt.report %}
+          <a href="{% url 'reports:download' appt.report.pk %}?inline=1" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">View report</a>
           <a href="{% url 'reports:download' appt.report.pk %}" class="btn btn-outline-primary btn-sm">Download report</a>
           <a href="{% url 'reports:upload' appt.pk %}" class="btn btn-outline-secondary btn-sm">Replace report</a>
           {% endif %}
@@ -84,6 +85,7 @@
             <button type="submit" class="btn btn-primary btn-sm">Mark completed</button>
           </form>
           {% elif appt.status == "COMPLETED" and appt.report %}
+          <a href="{% url 'reports:download' appt.report.pk %}?inline=1" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">View report</a>
           <a href="{% url 'reports:download' appt.report.pk %}" class="btn btn-outline-primary btn-sm">Download report</a>
           {% endif %}
 
@@ -102,7 +104,7 @@
 {% else %}
 <div class="card lab-card p-4 text-center">
   <p class="mb-3">No appointments match the selected filters.</p>
-  <div><a href="{% url 'staff:queue' %}" class="btn btn-outline-primary">Show all appointments</a></div>
+  <div><a href="{% url 'staff:queue' %}?all=1" class="btn btn-outline-primary">Show all appointments</a></div>
 </div>
 {% endif %}
 {% endblock %}

@@ -6,7 +6,8 @@ from decimal import Decimal
 import pytest
 from django.urls import reverse
 
-from core.choices import AppointmentStatus, PaymentMode, PaymentStatus
+from accounts.models import LabStaff, User
+from core.choices import AppointmentStatus, PaymentMode, PaymentStatus, Role
 from dashboard.selectors import (
     get_daily_bookings_count,
     get_paid_revenue_total,
@@ -129,3 +130,107 @@ def test_dashboard_feedback_list_and_rating_filter(admin_client, patient, future
     assert resp.status_code == 200
     assert b"Clean front desk." in resp.content
     assert b"Long wait." not in resp.content
+
+
+@pytest.mark.django_db
+def test_admin_can_create_and_toggle_lab_staff_accounts(client, admin_client, staff_client):
+    """SRS 2.3/3.7: Admin creates LabStaff in UI and toggles active status cleanly."""
+    staff_url = reverse("dashboard:staff")
+    create_url = reverse("dashboard:staff_create")
+    assert staff_client.get(staff_url).status_code == 403
+    assert admin_client.get(staff_url).status_code == 200
+    assert admin_client.get(create_url).status_code == 200
+
+    resp = admin_client.post(
+        create_url,
+        {
+            "email": "tester.new@citylab.test",
+            "mobile": "9876500112",
+            "designation": "Microbiology Analyst",
+            "password1": "CorrectHorse9Battery",
+            "password2": "CorrectHorse9Battery",
+        },
+    )
+    assert resp.status_code == 302
+    assert resp["Location"] == staff_url
+    created_staff = LabStaff.objects.select_related("user").get(
+        user__email="tester.new@citylab.test"
+    )
+    assert created_staff.user.role == Role.STAFF
+    assert created_staff.designation == "Microbiology Analyst"
+
+    # Duplicate staff email rejected cleanly
+    dup = admin_client.post(
+        create_url,
+        {
+            "email": "tester.new@citylab.test",
+            "mobile": "9876500199",
+            "designation": "Analyst",
+            "password1": "CorrectHorse9Battery",
+            "password2": "CorrectHorse9Battery",
+        },
+    )
+    assert dup.status_code == 200
+    assert "email" in dup.context["form"].errors
+
+    # New staff can sign in and lands on Staff Console
+    login_resp = client.post(
+        reverse("accounts:login"),
+        {"username": "tester.new@citylab.test", "password": "CorrectHorse9Battery"},
+    )
+    assert login_resp.status_code == 302
+    assert login_resp["Location"] == reverse("staff:queue")
+    client.logout()
+
+    # Deactivate and block login
+    toggle_url = reverse("dashboard:toggle_staff_active", kwargs={"pk": created_staff.pk})
+    assert admin_client.post(toggle_url).status_code == 302
+    created_staff.user.refresh_from_db()
+    assert not created_staff.user.is_active
+    blocked = client.post(
+        reverse("accounts:login"),
+        {"username": "tester.new@citylab.test", "password": "CorrectHorse9Battery"},
+    )
+    assert blocked.status_code == 200
+    assert b"deactivated" in blocked.content
+
+
+@pytest.mark.django_db
+def test_admin_payment_records_view_filters_and_desk_settlement(
+    admin_client, staff_client, patient, future_slot
+):
+    """SRS 2.3: Admin views/filters payment records and settles pending pay-at-lab."""
+    a1 = AppointmentFactory(patient=patient, slot=future_slot, total_amount=Decimal("400.00"))
+    a2 = AppointmentFactory(patient=patient, slot=future_slot, total_amount=Decimal("700.00"))
+    Payment.objects.create(
+        appointment=a1,
+        amount=Decimal("400.00"),
+        mode=PaymentMode.PAY_AT_LAB,
+        status=PaymentStatus.PENDING,
+        idempotency_key="dash-pay-1",
+    )
+    Payment.objects.create(
+        appointment=a2,
+        amount=Decimal("700.00"),
+        mode=PaymentMode.ONLINE_DEMO,
+        status=PaymentStatus.PAID,
+        idempotency_key="dash-pay-2",
+    )
+
+    pay_url = reverse("dashboard:payments")
+    assert staff_client.get(pay_url).status_code == 403
+    filtered = admin_client.get(
+        pay_url, {"status": PaymentStatus.PENDING, "mode": PaymentMode.PAY_AT_LAB}
+    )
+    assert filtered.status_code == 200
+    assert len(filtered.context["payments"]) == 1
+    assert b"400.00 INR" in filtered.content
+    assert b"700.00 INR" not in filtered.content
+
+    settle = admin_client.post(
+        reverse("staff:settle_payment", kwargs={"pk": a1.pk}),
+        HTTP_REFERER=f"{pay_url}?status=PENDING",
+    )
+    assert settle.status_code == 302
+    assert settle["Location"] == f"{pay_url}?status=PENDING"
+    assert User.objects.filter(pk=patient.user_id).exists()

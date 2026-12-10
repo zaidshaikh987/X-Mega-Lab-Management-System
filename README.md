@@ -28,7 +28,7 @@ Designed around strict separation of concerns (`views -> services / selectors ->
 |---|---|
 | **Patient** (`PATIENT`) | Register and manage profile; search/filter diagnostic tests and health packages; inspect sample type, fasting rules, preparation notes, and report turnaround time; book appointments via a persistent 4-step session wizard (`Lab visit` or `Home collection` with address); pay via demo online mode or `Pay at lab`; view receipts and appointment history; cancel eligible visits; download reports securely; submit 1–5 star feedback. |
 | **Lab Staff** (`STAFF`) | View daily appointment queue (defaulting to today, newest first, with `?all=1`, date, and status filters); confirm bookings; reschedule active appointments with live capacity checks; settle `Pay at lab` payments; progress sample states (`Booked -> Confirmed -> Sample collected -> Processing`); upload or replace validated report files (automatically marking appointments `Report ready`). |
-| **Administrator** (`ADMIN`) | Full catalog CRUD for diagnostic tests and bundled packages (`ProtectedError`-safe deletion); time-slot management with `max_bookings` caps; KPI dashboard (`/dashboard/`) with date-scoped booking counts, `PAID`-only revenue totals, top-10 tests, and rating-filtered feedback; patient account activation/deactivation; superuser access across all guards. |
+| **Administrator** (`ADMIN`) | Full catalog CRUD for diagnostic tests and bundled packages (`ProtectedError`-safe deletion); time-slot management with `max_bookings` caps; KPI dashboard (`/dashboard/`) with date-scoped booking counts, `PAID`-only revenue totals, top-10 tests, and rating-filtered feedback; in-app patient & lab staff account creation/activation (`/dashboard/patients/`, `/dashboard/staff/`); filterable payment records (`/dashboard/payments/`); superuser access across all guards. |
 
 ### Deliberate Scope Exclusions
 
@@ -186,7 +186,7 @@ flowchart LR
 ### Hardening Controls
 
 - **Fail-Closed Mixins**: Every protected view inherits `RoleRequiredMixin` (`NeverCacheMixin` setting `Cache-Control: no-store` to block browser back-button caching + `LoginRequiredMixin` + role check raising `PermissionDenied` -> `403`).
-- **Protected File Serving**: `MEDIA_URL` is **never** wired into `config/urls.py`; requesting `/media/...` directly returns `404`. Validated report uploads stream only through `ReportDownloadView` (`/reports/<pk>/download/`) using `FileResponse`.
+- **Protected File Serving**: `MEDIA_URL` is **never** wired into `config/urls.py`; requesting `/media/...` directly returns `404`. Validated report uploads stream only through `ReportDownloadView` (`/reports/<pk>/download/`, or `?inline=1` for authorized in-browser viewing) using `FileResponse`.
 - **Executable & Payload Filtering**: `reports/validators.py` enforces `.pdf`/`.png`/`.jpg`/`.jpeg` extensions, size `1 B – 10 MB`, MIME verification, and magic-byte header rejection for `MZ`, `\x7fELF`, `<!DOCTYPE`, `<html`, and `<script`.
 - **Authentication Protection**: Passwords use Django hashing + `AUTH_PASSWORD_VALIDATORS`, CSRF tokens are required on all POST forms (including POST-only logout), deactivated users (`is_active=False`) are denied sign-in, and `authenticate_with_throttle()` locks out repeated failures after **5 attempts for 10 minutes** (`LocMemCache`).
 - **Production Headers (`config/settings/prod.py`)**: Enforces `DEBUG=False`, environment-sourced `SECRET_KEY`, `SECURE_SSL_REDIRECT=True`, `SESSION_COOKIE_SECURE=True`, `CSRF_COOKIE_SECURE=True`, `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_AGE=1800`, 1-year HSTS (`31536000` with subdomains + preload), `X_FRAME_OPTIONS="DENY"`, and `SECURE_CONTENT_TYPE_NOSNIFF=True`.
@@ -200,18 +200,18 @@ flowchart LR
 |---|---|---|---|
 | `config/` | `/` | `home`, `admin:*` | Settings (`base`/`dev`/`prod`), root URL routing, WSGI/ASGI, error handlers `400`/`403`/`404`/`500` |
 | `core/` | — | — | Choices, custom exceptions, mixins, `AppErrorMiddleware`, rotating logs, currency/mobile helpers, `seed_demo` |
-| `accounts/` | `/accounts/` | `register`, `login`, `logout`, `profile`, `patient_edit`, `history` | Custom `User` + `Patient`/`LabStaff` profiles, login throttle, appointment history |
+| `accounts/` | `/accounts/` | `register`, `login`, `logout`, `profile`, `patient_edit`, `history` | Custom `User` + `Patient`/`LabStaff` profiles, role-aware login routing & throttling, history |
 | `catalog/` | `/catalog/` | `list`, `test_detail`, `package_detail`, `manage`, `test_create`/`update`/`delete`, `package_create`/`update`/`delete` | Diagnostic tests & packages catalog, search/filter, admin CRUD |
 | `scheduling/` | `/scheduling/` | `manage`, `slot_create`, `slot_update`, `slot_delete` | Appointment time-slot creation and booking limit configuration |
 | `booking/` | `/booking/` | `step1`, `cart_add`, `step2`, `step3`, `detail`, `cancel` | 4-step wizard steps 1–3, session cart, atomic booking, patient cancellation |
 | `booking/` (staff) | `/staff/` | `queue`, `confirm`, `collect_sample`, `start_processing`, `complete`, `reschedule`, `settle_payment` | Staff daily appointment queue, state progression, slot rescheduling, cash desk settlement |
 | `payments/` | `/payments/` | `checkout`, `receipt` | Step 4 demo online payment / pay-at-lab checkout and printable receipt |
-| `reports/` | `/reports/` | `upload`, `download` | Staff report upload (`PROCESSING -> REPORT_READY`) and authorized patient/staff download |
+| `reports/` | `/reports/` | `upload`, `download` | Staff report upload (`PROCESSING -> REPORT_READY`) and authorized view/download |
 | `notifications/` | — | — | Email templates (`appointment_booked`, `appointment_rescheduled`, `status_changed`, `report_ready`) & audit records |
 | `feedback/` | `/feedback/` | `create` | Patient post-report feedback ratings (1–5) & comments |
-| `dashboard/` | `/dashboard/` | `index`, `patients`, `toggle_patient_active` | Admin KPI summary (`daily_bookings`, `PAID` revenue, top 10 tests, feedback filter) & patient toggle |
+| `dashboard/` | `/dashboard/` | `index`, `patients`, `toggle_patient_active`, `staff`, `staff_create`, `toggle_staff_active`, `payments` | Admin KPI summary, patient & lab staff management, and filterable payment records |
 
-*(All **42** non-admin named URLs are mapped and continuously asserted by `test_security_matrix_covers_every_named_url` in [tests/test_security.py](tests/test_security.py).)*
+*(All **46** non-admin named URLs are mapped and continuously asserted by `test_security_matrix_covers_every_named_url` in [tests/test_security.py](tests/test_security.py).)*
 
 ---
 
@@ -266,7 +266,7 @@ flowchart LR
     ├── PROMPTS.md                  # Functional test prompt pack (T-3.1–T-3.7, T-4, T-7)
     ├── conftest.py / factories.py  # Pytest fixtures & FactoryBoy factories
     ├── test_e2e.py                 # T-4 full lifecycle test
-    ├── test_security.py            # T-7 42-route security matrix, CSRF, XSS/SQLi, log hygiene, no-store
+    ├── test_security.py            # T-7 46-route security matrix, CSRF, XSS/SQLi, log hygiene, no-store
     └── test_ux_audit.py            # Zero-emoji, a11y landmarks, 44px rules, DEBUG=False 403/404 checks
 ```
 
@@ -381,17 +381,17 @@ On Windows PowerShell (without `make`):
 .\.venv\Scripts\coverage.exe report --include="*validators.py,*services.py,*selectors.py" --fail-under=90 --show-missing
 ```
 
-### Verified Code & Test Baseline (`2cd9ed2` code, SQLite dev DB)
+### Verified Code & Test Baseline (SQLite dev DB)
 
 - **Ruff & Black**: `All checks passed!` / `131 files would be left unchanged.`
-- **Automated Test Suite (`pytest`)**: **`144 passed, 12 warnings`** (0 failed, 0 skipped; ran on `config.settings.dev` SQLite fallback), including:
+- **Automated Test Suite (`pytest`)**: **`152 passed, 12 warnings`** (0 failed, 0 skipped; ran on `config.settings.dev` SQLite fallback), including:
   - Unit & invariant suites per app (`T-3.1`–`T-3.7`, negative permissions, file validators, SMTP outage isolation, login throttle, threaded slot race)
   - Full E2E chain (`T-4` in [tests/test_e2e.py](tests/test_e2e.py))
-  - 42-route anonymous/wrong-role/owner permission sweep, CSRF rejection, password log hygiene, `/media/` block, XSS/SQLi input checks, and `no-store` cache headers (`T-7` in [tests/test_security.py](tests/test_security.py))
+  - 46-route anonymous/wrong-role/owner permission sweep, CSRF rejection, password log hygiene, `/media/` block, XSS/SQLi input checks, and `no-store` cache headers (`T-7` in [tests/test_security.py](tests/test_security.py))
   - Zero-emoji, a11y landmarks, 44px touch targets, and `DEBUG=False` error page checks ([tests/test_ux_audit.py](tests/test_ux_audit.py))
 - **Coverage**:
-  - **Overall**: **`97.09%`** (`2,173` statements, `270` branches; gate `>= 80%`)
-  - **Strict layer (`services.py`, `selectors.py`, `validators.py`)**: **`96.7%`** (`695` statements, `128` branches; gate `>= 90%`)
+  - **Overall**: **`97.24%`** (`2,259` statements, `278` branches; gate `>= 80%`)
+  - **Strict layer (`services.py`, `selectors.py`, `validators.py`)**: **`96.8%`** (`725` statements, `132` branches; gate `>= 90%`)
 - **Live Browser & Manual Verification Notes**:
   - Verified on `http://127.0.0.1:8000/` across anonymous routes, patient booking wizard, staff console workflows, adversarial checks, admin dashboard KPIs, and `375x812` mobile viewport targets.
   - **Environment Checks Still Required Before Production Cutover**:

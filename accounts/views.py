@@ -52,6 +52,15 @@ class PatientRegisterView(RedirectAuthenticatedMixin, FormView):
         return super().form_valid(form)
 
 
+def _default_login_redirect(user) -> str:
+    """Route authenticated user to their primary workspace based on role."""
+    if user.is_superuser or getattr(user, "role", None) == Role.ADMIN:
+        return "dashboard:index"
+    if getattr(user, "role", None) == Role.STAFF:
+        return "staff:queue"
+    return "home"
+
+
 class PatientLoginView(RedirectAuthenticatedMixin, FormView):
     """Sign in an active user with cache-based login throttling."""
 
@@ -76,7 +85,7 @@ class PatientLoginView(RedirectAuthenticatedMixin, FormView):
             next_url, allowed_hosts={self.request.get_host()}
         ):
             return redirect(next_url)
-        return redirect("home")
+        return redirect(_default_login_redirect(outcome.user))
 
 
 class PatientLogoutView(View):

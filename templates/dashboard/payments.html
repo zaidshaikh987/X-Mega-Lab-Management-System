@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Payment records — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Payment records</h1>
+    <p class="text-muted mb-0">Monitor settlements, pending pay-at-lab dues, and refunds.</p>
+  </div>
+  <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary">Back to dashboard</a>
+</div>
+
+<form method="get" class="card lab-card p-3 mb-4" data-skeleton-form>
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4">
+      <label class="form-label fw-semibold" for="payStatusFilter">Payment status</label>
+      <select id="payStatusFilter" name="status" class="form-select">
+        <option value="">All statuses</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if val == selected_status %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label fw-semibold" for="payModeFilter">Payment mode</label>
+      <select id="payModeFilter" name="mode" class="form-select">
+        <option value="">All modes</option>
+        {% for val, label in mode_choices %}
+        <option value="{{ val }}" {% if val == selected_mode %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">Apply filters</button>
+      <a href="{% url 'dashboard:payments' %}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+{% include "partials/_skeleton_list.html" %}
+
+<div class="card lab-card p-3">
+  {% if payments %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Appointment</th>
+          <th>Patient</th>
+          <th>Mode</th>
+          <th>Status</th>
+          <th class="text-end">Amount</th>
+          <th>Paid at</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pay in payments %}
+        <tr>
+          <td>
+            <a href="{% url 'booking:detail' pay.appointment_id %}" class="fw-semibold text-decoration-none">#{{ pay.appointment_id }}</a>
+          </td>
+          <td>{{ pay.appointment.patient.full_name }}</td>
+          <td>{{ pay.get_mode_display }}</td>
+          <td>{% include "partials/_status_chip.html" with status=pay.status label=pay.get_status_display %}</td>
+          <td class="text-end price-value fw-semibold">{{ pay.formatted_amount }}</td>
+          <td class="small text-muted">{{ pay.paid_at|date:"j M Y, g:i A"|default:"—" }}</td>
+          <td>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="{% url 'payments:receipt' pay.appointment_id %}" class="btn btn-outline-primary btn-sm">Receipt</a>
+              {% if pay.status == "PENDING" %}
+              <form method="post" action="{% url 'staff:settle_payment' pay.appointment_id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-success btn-sm">Mark paid</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted mb-3">No payment records match the selected filters.</p>
+  <div><a href="{% url 'dashboard:payments' %}" class="btn btn-outline-primary btn-sm">Clear filters</a></div>
+  {% endif %}
+</div>
+{% endblock %}

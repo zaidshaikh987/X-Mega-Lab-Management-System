@@ -10,7 +10,50 @@ from core.forms import AccessibleFormMixin
 from core.validators import validate_mobile
 
 
-class PatientRegistrationForm(AccessibleFormMixin, forms.Form):
+def _validate_unique_email(raw_email: str) -> str:
+    """Reject duplicate email addresses regardless of letter case."""
+    email = raw_email.strip().lower()
+    if User.objects.filter(email__iexact=email).exists():
+        raise ValidationError("An account with this email already exists.")
+    return email
+
+
+def _validate_unique_mobile(raw_mobile: str) -> str:
+    """Reject duplicate mobile numbers."""
+    mobile = raw_mobile.strip()
+    if User.objects.filter(mobile=mobile).exists():
+        raise ValidationError("An account with this mobile number already exists.")
+    return mobile
+
+
+class _NewUserValidationMixin:
+    """Shared validation for account forms setting email, mobile, and passwords."""
+
+    def clean_email(self) -> str:
+        """Ensure email is unique across all users."""
+        return _validate_unique_email(self.cleaned_data["email"])
+
+    def clean_mobile(self) -> str:
+        """Ensure mobile is unique across all users."""
+        return _validate_unique_mobile(self.cleaned_data["mobile"])
+
+    def clean_password1(self) -> str:
+        """Validate password strength against Django password validators."""
+        password = self.cleaned_data["password1"]
+        validate_password(password)
+        return password
+
+    def clean(self) -> dict:
+        """Verify password confirmation matches."""
+        cleaned = super().clean()
+        first = cleaned.get("password1")
+        second = cleaned.get("password2")
+        if first and second and first != second:
+            self.add_error("password2", "The two password fields did not match.")
+        return cleaned
+
+
+class PatientRegistrationForm(_NewUserValidationMixin, AccessibleFormMixin, forms.Form):
     """Form validating new patient registration details."""
 
     full_name = forms.CharField(
@@ -54,34 +97,34 @@ class PatientRegistrationForm(AccessibleFormMixin, forms.Form):
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
 
-    def clean_email(self) -> str:
-        """Reject duplicate email addresses regardless of letter case."""
-        email = self.cleaned_data["email"].strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise ValidationError("An account with this email already exists.")
-        return email
 
-    def clean_mobile(self) -> str:
-        """Reject duplicate mobile numbers."""
-        mobile = self.cleaned_data["mobile"].strip()
-        if User.objects.filter(mobile=mobile).exists():
-            raise ValidationError("An account with this mobile number already exists.")
-        return mobile
+class StaffCreationForm(_NewUserValidationMixin, AccessibleFormMixin, forms.Form):
+    """Administrator form for onboarding a new laboratory staff account."""
 
-    def clean_password1(self) -> str:
-        """Validate password strength against Django password validators."""
-        password = self.cleaned_data["password1"]
-        validate_password(password)
-        return password
-
-    def clean(self) -> dict:
-        """Verify password confirmation matches."""
-        cleaned = super().clean()
-        first = cleaned.get("password1")
-        second = cleaned.get("password2")
-        if first and second and first != second:
-            self.add_error("password2", "The two password fields did not match.")
-        return cleaned
+    email = forms.EmailField(
+        label="Work email address",
+        help_text="Used by the staff member to sign in.",
+    )
+    mobile = forms.CharField(
+        max_length=15,
+        label="Mobile number",
+        validators=[validate_mobile],
+        help_text="10-digit contact number for coordination.",
+    )
+    designation = forms.CharField(
+        max_length=100,
+        label="Designation",
+        help_text="Example: Senior Phlebotomist or Lab Technician.",
+    )
+    password1 = forms.CharField(
+        label="Temporary password",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text="At least 8 characters; share securely with the staff member.",
+    )
+    password2 = forms.CharField(
+        label="Confirm password",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
 
 
 class PatientLoginForm(AccessibleFormMixin, forms.Form):

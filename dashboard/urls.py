@@ -5,7 +5,11 @@ from django.urls import path
 from dashboard.views import (
     DashboardIndexView,
     DashboardPatientsView,
+    DashboardPaymentsView,
+    DashboardStaffCreateView,
+    DashboardStaffView,
     DashboardTogglePatientView,
+    DashboardToggleStaffView,
 )
 
 app_name = "dashboard"
@@ -18,4 +22,12 @@ urlpatterns = [
         DashboardTogglePatientView.as_view(),
         name="toggle_patient_active",
     ),
+    path("staff/", DashboardStaffView.as_view(), name="staff"),
+    path("staff/new/", DashboardStaffCreateView.as_view(), name="staff_create"),
+    path(
+        "staff/<int:pk>/toggle/",
+        DashboardToggleStaffView.as_view(),
+        name="toggle_staff_active",
+    ),
+    path("payments/", DashboardPaymentsView.as_view(), name="payments"),
 ]

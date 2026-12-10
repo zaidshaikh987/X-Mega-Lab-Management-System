@@ -230,3 +230,33 @@ def test_mismatched_passwords_and_duplicate_profile_mobile(client, patient_clien
     )
     assert dup_mobile.status_code == 200
     assert "mobile" in dup_mobile.context["form"].errors
+
+
+@pytest.mark.django_db
+def test_login_routes_each_role_to_its_home_workspace(client, patient, staff, admin_user):
+    """Redirect staff to /staff/, admins to /dashboard/, and patients to home."""
+    cache.clear()
+    login_url = reverse("accounts:login")
+
+    staff_resp = client.post(
+        login_url,
+        {"username": staff.user.email, "password": "CorrectHorse9Battery"},
+    )
+    assert staff_resp.status_code == 302
+    assert staff_resp["Location"] == reverse("staff:queue")
+    client.logout()
+
+    admin_resp = client.post(
+        login_url,
+        {"username": admin_user.email, "password": "CorrectHorse9Battery"},
+    )
+    assert admin_resp.status_code == 302
+    assert admin_resp["Location"] == reverse("dashboard:index")
+    client.logout()
+
+    pat_resp = client.post(
+        login_url,
+        {"username": patient.user.email, "password": "CorrectHorse9Battery"},
+    )
+    assert pat_resp.status_code == 302
+    assert pat_resp["Location"] == reverse("home")

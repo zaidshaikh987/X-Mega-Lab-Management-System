@@ -109,6 +109,10 @@ ROUTE_MATRIX = [
     ("dashboard:index", "GET", "admin", None),
     ("dashboard:patients", "GET", "admin", None),
     ("dashboard:toggle_patient_active", "POST", "admin_post", "patient"),
+    ("dashboard:staff", "GET", "admin", None),
+    ("dashboard:staff_create", "GET", "admin", None),
+    ("dashboard:toggle_staff_active", "POST", "admin_post", "staff"),
+    ("dashboard:payments", "GET", "admin", None),
 ]
 
 
@@ -174,6 +178,7 @@ def test_url_permission_boundaries(
     kwargs_map = {
         None: {},
         "patient": {"pk": patient.pk},
+        "staff": {"pk": staff.pk},
         "test": {"pk": sample_test.pk},
         "package": {"pk": pkg.pk},
         "slot": {"pk": future_slot.pk},

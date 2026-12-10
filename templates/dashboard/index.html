@@ -6,7 +6,11 @@
     <h1 class="h3 fw-bold mb-1">Operations dashboard</h1>
     <p class="text-muted mb-0">Daily bookings, paid revenue, popular tests, and patient feedback.</p>
   </div>
-  <a href="{% url 'dashboard:patients' %}" class="btn btn-outline-primary">Manage patients</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'dashboard:patients' %}" class="btn btn-outline-primary">Manage patients</a>
+    <a href="{% url 'dashboard:staff' %}" class="btn btn-outline-primary">Manage staff</a>
+    <a href="{% url 'dashboard:payments' %}" class="btn btn-outline-primary">Payment records</a>
+  </div>
 </div>
 
 <form method="get" class="card lab-card p-3 mb-4" data-skeleton-form>

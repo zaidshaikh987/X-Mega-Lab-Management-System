@@ -22,6 +22,7 @@
         <span class="price-value fw-semibold">{{ appointment.formatted_total }}</span>
         <div class="d-flex gap-2">
           {% if appointment.report %}
+          <a href="{% url 'reports:download' appointment.report.pk %}?inline=1" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm">View report</a>
           <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success btn-sm">Download report</a>
           {% endif %}
           <a href="{% url 'booking:detail' appointment.pk %}" class="btn btn-outline-primary btn-sm">View details</a>

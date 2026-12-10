@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Add lab staff — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="card lab-card p-4 mx-auto" style="max-width: 34rem;">
+  <h1 class="h3 fw-bold mb-1">Add lab staff account</h1>
+  <p class="text-muted mb-4">Create login credentials for a technician or phlebotomist.</p>
+  <form method="post" data-validate-blur novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      {% include "partials/_form_field.html" with field=field %}
+    {% endfor %}
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button type="submit" class="btn btn-primary">Create staff account</button>
+      <a href="{% url 'dashboard:staff' %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

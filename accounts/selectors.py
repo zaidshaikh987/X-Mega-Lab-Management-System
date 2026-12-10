@@ -3,12 +3,17 @@
 from django.apps import apps
 from django.db.models import QuerySet
 
-from accounts.models import Patient, User
+from accounts.models import LabStaff, Patient, User
 
 
 def get_patient_queryset() -> QuerySet[Patient]:
     """Return base Patient queryset with linked user preloaded."""
     return Patient.objects.select_related("user")
+
+
+def get_staff_queryset() -> QuerySet[LabStaff]:
+    """Return base LabStaff queryset with linked user preloaded."""
+    return LabStaff.objects.select_related("user")
 
 
 def get_patient_for_user(user: User) -> Patient | None:

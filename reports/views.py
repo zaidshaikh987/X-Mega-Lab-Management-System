@@ -1,5 +1,6 @@
 """Thin HTTP views for uploading and securely streaming lab reports."""
 
+import mimetypes
 from pathlib import Path
 
 from django.contrib import messages
@@ -50,12 +51,19 @@ class ReportUploadView(RoleRequiredMixin, FormView):
 
 
 class ReportDownloadView(RoleRequiredMixin, View):
-    """Stream a report file directly via FileResponse after ownership check."""
+    """Stream a report file directly or inline via FileResponse after ownership check."""
 
     required_roles = (Role.PATIENT, Role.STAFF, Role.ADMIN)
 
     def get(self, request, pk: int):
-        """Authorize requester and stream stored report attachment."""
+        """Authorize requester and stream stored report inline or as download."""
         report = get_report_for_download(pk, request.user)
         filename = Path(report.file.name).name
-        return FileResponse(report.file.open("rb"), as_attachment=True, filename=filename)
+        inline = request.GET.get("inline") == "1"
+        content_type, _ = mimetypes.guess_type(filename)
+        return FileResponse(
+            report.file.open("rb"),
+            as_attachment=not inline,
+            filename=filename,
+            content_type=content_type or "application/octet-stream",
+        )

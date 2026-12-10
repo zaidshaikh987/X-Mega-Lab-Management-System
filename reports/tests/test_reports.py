@@ -152,3 +152,28 @@ def test_report_validator_and_permission_edge_cases(
         upload_report(appt, bad_mime, AnonymousUser())
     with pytest.raises(PermissionDenied):
         upload_report(appt, bad_mime, patient.user)
+
+
+@pytest.mark.django_db
+def test_report_inline_view_vs_attachment_download(
+    settings, tmp_path, patient_client, patient, staff, future_slot
+):
+    """SRS 2.1: Support both inline browser report viewing and attachment download."""
+    settings.MEDIA_ROOT = tmp_path
+    appt = AppointmentFactory(
+        patient=patient, slot=future_slot, status=AppointmentStatus.PROCESSING
+    )
+    pdf = SimpleUploadedFile("viewme.pdf", b"%PDF-1.4 inline", content_type="application/pdf")
+    report = upload_report(appt, pdf, staff.user)
+
+    dl_url = reverse("reports:download", kwargs={"pk": report.pk})
+    attach_resp = patient_client.get(dl_url)
+    assert attach_resp.status_code == 200
+    assert attach_resp["Content-Disposition"].startswith("attachment;")
+    b"".join(attach_resp.streaming_content)
+
+    inline_resp = patient_client.get(dl_url, {"inline": "1"})
+    assert inline_resp.status_code == 200
+    assert inline_resp["Content-Disposition"].startswith("inline;")
+    assert inline_resp["Content-Type"] == "application/pdf"
+    b"".join(inline_resp.streaming_content)

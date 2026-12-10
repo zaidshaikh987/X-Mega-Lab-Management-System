@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from django.db.models import Count, QuerySet, Sum
 
-from accounts.models import Patient
+from accounts.models import LabStaff, Patient
 from booking.models import Appointment, AppointmentItem
 from core.choices import AppointmentStatus, PaymentStatus
 from core.utils import format_currency
@@ -74,6 +74,21 @@ def list_feedback(rating: int | None = None) -> QuerySet[Feedback]:
 def list_patients_for_admin() -> QuerySet[Patient]:
     """Return all registered patients with user status preloaded."""
     return Patient.objects.select_related("user").order_by("full_name")
+
+
+def list_staff_for_admin() -> QuerySet[LabStaff]:
+    """Return all laboratory staff profiles with linked user accounts."""
+    return LabStaff.objects.select_related("user").order_by("designation", "user__email")
+
+
+def list_payments_for_admin(status: str = "", mode: str = "") -> QuerySet[Payment]:
+    """Return payment records ordered newest first with optional status and mode filters."""
+    qs = Payment.objects.select_related("appointment__patient__user").order_by("-created_at", "-id")
+    if status:
+        qs = qs.filter(status=status)
+    if mode:
+        qs = qs.filter(mode=mode)
+    return qs
 
 
 def build_dashboard_summary(target_date: date, rating: int | None = None) -> DashboardSummary:

@@ -163,3 +163,7 @@ def test_staff_queue_defaults_to_today_newest_first(staff_client, patient, futur
     )
     assert confirm_future.status_code == 302
     assert confirm_future["Location"] == "http://testserver/staff/?all=1"
+
+    empty_resp = staff_client.get(reverse("staff:queue"), {"date": "2099-01-01"})
+    assert empty_resp.status_code == 200
+    assert b'href="/staff/?all=1"' in empty_resp.content

@@ -8,7 +8,7 @@ from django.contrib.auth import authenticate
 from django.core.cache import cache
 from django.db import transaction
 
-from accounts.models import Patient, User
+from accounts.models import LabStaff, Patient, User
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +38,16 @@ class ProfilePayload:
     dob: date | None
     gender: str
     address: str
+
+
+@dataclass(frozen=True)
+class StaffCreationPayload:
+    """Bundled fields required to create a new laboratory staff account."""
+
+    email: str
+    mobile: str
+    password: str
+    designation: str
 
 
 @dataclass(frozen=True)
@@ -138,14 +148,45 @@ def update_patient_profile(patient: Patient, payload: ProfilePayload) -> Patient
         return patient
 
 
+def _toggle_user_active(user: User, account_type: str) -> bool:
+    """Flip user active status inside an atomic transaction and log the change."""
+    with transaction.atomic():
+        user.is_active = not user.is_active
+        user.save(update_fields=["is_active"])
+        logger.info(
+            "%s account active state changed user_id=%s is_active=%s",
+            account_type,
+            user.pk,
+            user.is_active,
+        )
+        return user.is_active
+
+
 def toggle_patient_active(patient: Patient) -> Patient:
     """Toggle a patient user account's active status inside a transaction."""
+    _toggle_user_active(patient.user, "Patient")
+    return patient
+
+
+def create_lab_staff(payload: StaffCreationPayload) -> LabStaff:
+    """Create a User with STAFF role and linked LabStaff profile atomically."""
     with transaction.atomic():
-        patient.user.is_active = not patient.user.is_active
-        patient.user.save(update_fields=["is_active"])
-        logger.info(
-            "Patient account active state changed user_id=%s is_active=%s",
-            patient.user_id,
-            patient.user.is_active,
+        normalized_email = payload.email.strip().lower()
+        user = User.objects.create_staff(
+            username=normalized_email,
+            email=normalized_email,
+            mobile=payload.mobile.strip(),
+            password=payload.password,
         )
-        return patient
+        lab_staff = LabStaff.objects.create(
+            user=user,
+            designation=payload.designation.strip(),
+        )
+        logger.info("Lab staff created user_id=%s staff_id=%s", user.pk, lab_staff.pk)
+        return lab_staff
+
+
+def toggle_staff_active(lab_staff: LabStaff) -> LabStaff:
+    """Toggle a lab staff user account's active status inside a transaction."""
+    _toggle_user_active(lab_staff.user, "Lab staff")
+    return lab_staff
