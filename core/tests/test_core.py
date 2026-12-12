@@ -199,3 +199,6 @@ def test_error_views_and_home(client):
     assert page_not_found_view(request).status_code == 404
     assert server_error_view(request).status_code == 500
     assert client.get("/").status_code == 200
+    health_resp = client.get("/health/")
+    assert health_resp.status_code == 200
+    assert health_resp.content == b"ok"

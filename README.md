@@ -198,7 +198,7 @@ flowchart LR
 
 | App / Module | URL Prefix | Named Routes | Responsibility |
 |---|---|---|---|
-| `config/` | `/` | `home`, `admin:*` | Settings (`base`/`dev`/`prod`), root URL routing, WSGI/ASGI, error handlers `400`/`403`/`404`/`500` |
+| `config/` | `/` | `home`, `health`, `admin:*` | Settings (`base`/`dev`/`prod`), root URL routing, WSGI/ASGI, `/health/` readiness probe, error handlers |
 | `core/` | — | — | Choices, custom exceptions, mixins, `AppErrorMiddleware`, rotating logs, currency/mobile helpers, `seed_demo` |
 | `accounts/` | `/accounts/` | `register`, `login`, `logout`, `profile`, `patient_edit`, `history` | Custom `User` + `Patient`/`LabStaff` profiles, role-aware login routing & throttling, history |
 | `catalog/` | `/catalog/` | `list`, `test_detail`, `package_detail`, `manage`, `test_create`/`update`/`delete`, `package_create`/`update`/`delete` | Diagnostic tests & packages catalog, search/filter, admin CRUD |
@@ -211,7 +211,7 @@ flowchart LR
 | `feedback/` | `/feedback/` | `create` | Patient post-report feedback ratings (1–5) & comments |
 | `dashboard/` | `/dashboard/` | `index`, `patients`, `toggle_patient_active`, `staff`, `staff_create`, `toggle_staff_active`, `payments` | Admin KPI summary, patient & lab staff management, and filterable payment records |
 
-*(All **46** non-admin named URLs are mapped and continuously asserted by `test_security_matrix_covers_every_named_url` in [tests/test_security.py](tests/test_security.py).)*
+*(All **47** non-admin named URLs are mapped and continuously asserted by `test_security_matrix_covers_every_named_url` in [tests/test_security.py](tests/test_security.py).)*
 
 ---
 
@@ -266,7 +266,7 @@ flowchart LR
     ├── PROMPTS.md                  # Functional test prompt pack (T-3.1–T-3.7, T-4, T-7)
     ├── conftest.py / factories.py  # Pytest fixtures & FactoryBoy factories
     ├── test_e2e.py                 # T-4 full lifecycle test
-    ├── test_security.py            # T-7 46-route security matrix, CSRF, XSS/SQLi, log hygiene, no-store
+    ├── test_security.py            # T-7 47-route security matrix, CSRF, XSS/SQLi, log hygiene, no-store
     └── test_ux_audit.py            # Zero-emoji, a11y landmarks, 44px rules, DEBUG=False 403/404 checks
 ```
 
@@ -387,7 +387,7 @@ On Windows PowerShell (without `make`):
 - **Automated Test Suite (`pytest`)**: **`152 passed, 12 warnings`** (0 failed, 0 skipped; ran on `config.settings.dev` SQLite fallback), including:
   - Unit & invariant suites per app (`T-3.1`–`T-3.7`, negative permissions, file validators, SMTP outage isolation, login throttle, threaded slot race)
   - Full E2E chain (`T-4` in [tests/test_e2e.py](tests/test_e2e.py))
-  - 46-route anonymous/wrong-role/owner permission sweep, CSRF rejection, password log hygiene, `/media/` block, XSS/SQLi input checks, and `no-store` cache headers (`T-7` in [tests/test_security.py](tests/test_security.py))
+  - 47-route anonymous/wrong-role/owner permission sweep, CSRF rejection, password log hygiene, `/media/` block, XSS/SQLi input checks, and `no-store` cache headers (`T-7` in [tests/test_security.py](tests/test_security.py))
   - Zero-emoji, a11y landmarks, 44px touch targets, and `DEBUG=False` error page checks ([tests/test_ux_audit.py](tests/test_ux_audit.py))
 - **Coverage**:
   - **Overall**: **`97.24%`** (`2,259` statements, `278` branches; gate `>= 80%`)

@@ -67,6 +67,7 @@ POLICY_EXPECTATIONS = {
 }
 
 ROUTE_MATRIX = [
+    ("health", "GET", "public", None),
     ("home", "GET", "public", None),
     ("accounts:register", "GET", "guest", None),
     ("accounts:login", "GET", "guest", None),

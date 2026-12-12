@@ -1,6 +1,12 @@
-"""HTTP error views rendering styled error pages without exposing tracebacks."""
+"""HTTP error views and lightweight health probe."""
 
+from django.http import HttpResponse
 from django.shortcuts import render
+
+
+def health_check_view(request):
+    """Return plain-text 200 readiness confirmation for deployment probes."""
+    return HttpResponse("ok", content_type="text/plain")
 
 
 def bad_request_view(request, exception=None):
