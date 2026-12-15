@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Scan or lookup sample — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="card lab-card p-4 mx-auto" style="max-width: 34rem;">
+  <h1 class="h3 fw-bold mb-1">QR &amp; sample lookup</h1>
+  <p class="text-muted mb-3">Look up any specimen by sample code or scanned QR tracking link.</p>
+  <form method="post" data-validate-blur novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      {% include "partials/_form_field.html" with field=field %}
+    {% endfor %}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Open sample tracker</button>
+      <a href="{% url 'staff:queue' %}" class="btn btn-outline-secondary">Back to queue</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

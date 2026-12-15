@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Appointment #{{ appointment.pk }} — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 44rem;">
+<div class="card lab-card p-4 mx-auto" style="max-width: 48rem;">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
       <h1 class="h3 fw-bold mb-1">Appointment #{{ appointment.pk }}</h1>
@@ -17,12 +17,7 @@
   <p class="small text-muted mb-3">Cancelled on {{ appointment.cancelled_at|date:"j M Y, g:i A" }}</p>
   {% endif %}
 
-  {% if appointment.collection_type == "HOME_COLLECTION" %}
-  <div class="p-3 rounded bg-light border mb-3">
-    <p class="mb-1 fw-semibold">Home collection — Our phlebotomist calls 30 min before arrival.</p>
-    <p class="mb-0 small">{{ appointment.address }}</p>
-  </div>
-  {% endif %}
+  {% include "booking/_sample_lifecycle.html" %}
 
   <h2 class="h5 fw-semibold mb-2">Booked tests &amp; packages</h2>
   <ul class="list-group list-group-flush mb-3">
@@ -38,10 +33,42 @@
     </li>
   </ul>
 
+  {% if appointment.report and appointment.report.parameters.all %}
+  <div class="mb-3">
+    <h2 class="h5 fw-semibold mb-2">Structured test results</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-1">
+        <thead>
+          <tr>
+            <th>Test</th>
+            <th>Parameter</th>
+            <th>Observed</th>
+            <th>Reference range</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for param in appointment.report.parameters.all %}
+          <tr>
+            <td>{{ param.test_name }}</td>
+            <td>{{ param.parameter_name }}</td>
+            <td class="fw-semibold tabular-nums">{{ param.observed_value }}{% if param.unit %} {{ param.unit }}{% endif %}</td>
+            <td class="text-muted small">{{ param.reference_range }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-muted mb-0">Please discuss these laboratory measurements with your clinician.</p>
+  </div>
+  {% endif %}
+
   <div class="d-flex flex-wrap gap-2">
     {% if appointment.report %}
       <a href="{% url 'reports:download' appointment.report.pk %}?inline=1" target="_blank" rel="noopener" class="btn btn-outline-success">View report</a>
       <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success">Download lab report</a>
+      {% if appointment.report.parameters.all %}
+      <a href="{% url 'reports:structured_pdf' appointment.report.pk %}" class="btn btn-outline-primary">Download structured PDF</a>
+      {% endif %}
     {% endif %}
     {% if user.role == "PATIENT" and not appointment.feedback %}
       {% if appointment.status == "REPORT_READY" or appointment.status == "COMPLETED" %}

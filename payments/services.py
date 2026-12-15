@@ -1,6 +1,7 @@
-"""Write operations for demo payments, pay-at-lab, and idempotent settlement."""
+"""Write operations for sandbox gateway payments, pay-at-lab, and idempotent settlement."""
 
 import logging
+import uuid
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -8,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from booking.models import Appointment
-from core.choices import AppointmentStatus, PaymentMode, PaymentStatus
+from core.choices import AppointmentStatus, GatewayMethod, PaymentMode, PaymentStatus
 from core.exceptions import InvalidTransition, PaymentMismatch
 from payments.models import Payment
 
@@ -23,18 +24,49 @@ class PaymentPayload:
     amount: Decimal
     mode: str
     idempotency_key: str
+    gateway_method: str = GatewayMethod.UPI
+    gateway_note: str = ""
+
+
+def _generate_transaction_ref() -> str:
+    """Generate a unique sandbox/lab transaction reference identifier."""
+    return f"CLB-TXN-{uuid.uuid4().hex[:10].upper()}"
+
+
+def _resolve_gateway_method(mode: str, requested_method: str) -> str:
+    """Normalize gateway method matching selected payment mode."""
+    if mode == PaymentMode.PAY_AT_LAB:
+        return GatewayMethod.CASH
+    if requested_method and requested_method != GatewayMethod.CASH:
+        return requested_method
+    return GatewayMethod.UPI
 
 
 def _update_existing_payment(existing: Payment, payload: PaymentPayload) -> Payment:
     """Return paid record or upgrade a pending pay-at-lab payment."""
     if existing.status == PaymentStatus.PAID:
         return existing
+    method = _resolve_gateway_method(payload.mode, payload.gateway_method)
     existing.mode = payload.mode
+    existing.gateway_method = method
+    existing.gateway_note = payload.gateway_note.strip()
     existing.idempotency_key = payload.idempotency_key
     if payload.mode == PaymentMode.ONLINE_DEMO:
         existing.status = PaymentStatus.PAID
         existing.paid_at = timezone.now()
-    existing.save(update_fields=["mode", "idempotency_key", "status", "paid_at"])
+        if not existing.transaction_ref:
+            existing.transaction_ref = _generate_transaction_ref()
+    existing.save(
+        update_fields=[
+            "mode",
+            "gateway_method",
+            "gateway_note",
+            "idempotency_key",
+            "status",
+            "paid_at",
+            "transaction_ref",
+        ]
+    )
     return existing
 
 
@@ -56,10 +88,14 @@ def record_payment(payload: PaymentPayload) -> Payment:
             return _update_existing_payment(existing_for_appt, payload)
 
         is_online = payload.mode == PaymentMode.ONLINE_DEMO
+        method = _resolve_gateway_method(payload.mode, payload.gateway_method)
         payment = Payment.objects.create(
             appointment=appointment,
             amount=appointment.total_amount,
             mode=payload.mode,
+            gateway_method=method,
+            gateway_note=payload.gateway_note.strip(),
+            transaction_ref=_generate_transaction_ref() if is_online else None,
             status=PaymentStatus.PAID if is_online else PaymentStatus.PENDING,
             idempotency_key=payload.idempotency_key,
             paid_at=timezone.now() if is_online else None,
@@ -81,6 +117,8 @@ def settle_pay_at_lab(appointment: Appointment) -> Payment:
             return payment
         payment.status = PaymentStatus.PAID
         payment.paid_at = timezone.now()
-        payment.save(update_fields=["status", "paid_at"])
+        if not payment.transaction_ref:
+            payment.transaction_ref = _generate_transaction_ref()
+        payment.save(update_fields=["status", "paid_at", "transaction_ref"])
         logger.info("Pay-at-lab settled appointment_id=%s", appointment.pk)
         return payment

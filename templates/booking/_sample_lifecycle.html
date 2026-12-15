@@ -1,0 +1,68 @@
+<div class="row g-3 mt-1 mb-3">
+  <div class="col-12 col-md-4">
+    <div class="p-3 rounded bg-light border text-center h-100 d-flex flex-column justify-content-center align-items-center">
+      <div class="lab-qr-box mb-2" aria-label="Sample tracking QR code">{{ qr_svg|safe }}</div>
+      <p class="small fw-semibold mb-1 tabular-nums">{{ appointment.sample_code }}</p>
+      <a href="{% url 'booking:track' appointment.tracking_token %}" class="small text-decoration-none">Open live sample tracker</a>
+    </div>
+  </div>
+  <div class="col-12 col-md-8">
+    <h2 class="h5 fw-semibold mb-2">Sample lifecycle</h2>
+    <ol class="lab-timeline">
+      {% for step in lifecycle_steps %}
+      <li class="lab-timeline-step {% if step.is_done %}is-done{% elif step.is_current %}is-current{% endif %}">
+        <span>{{ step.label }}</span>
+        <span class="small text-muted">
+          {% if step.timestamp %}
+            {{ step.timestamp|date:"j M Y, g:i A" }}
+          {% elif step.is_current %}
+            Current stage
+          {% else %}
+            Pending
+          {% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</div>
+
+{% if appointment.collection_type == "HOME_COLLECTION" %}
+<div class="p-3 rounded bg-light border mb-3">
+  <p class="mb-1 fw-semibold">Home collection tracking</p>
+  <p class="mb-1 small">{{ appointment.address }}</p>
+  {% if appointment.assigned_staff %}
+  <p class="mb-1 small">
+    <strong>Assigned phlebotomist:</strong> {{ appointment.assigned_staff.designation }}
+    ({{ appointment.assigned_staff.user.mobile }})
+  </p>
+  <p class="mb-0 small">
+    <strong>Estimated arrival:</strong>
+    {% if appointment.estimated_arrival %}
+      {{ appointment.estimated_arrival|date:"j M Y, g:i A" }}
+    {% else %}
+      Our phlebotomist calls 30 min before arrival.
+    {% endif %}
+  </p>
+  {% else %}
+  <p class="mb-0 small text-muted">Awaiting phlebotomist assignment. Our desk calls 30 min before arrival.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if tracking_events %}
+<div class="mb-3">
+  <h2 class="h6 fw-semibold mb-2">Sample activity log</h2>
+  <ul class="list-group list-group-flush">
+    {% for event in tracking_events %}
+    <li class="list-group-item px-0 py-2 d-flex flex-wrap justify-content-between gap-2 small">
+      <div>
+        <span class="fw-semibold">{{ event.title }}</span>
+        {% if event.note %}<span class="text-muted"> — {{ event.note }}</span>{% endif %}
+      </div>
+      <span class="text-muted tabular-nums">{{ event.created_at|date:"j M Y, g:i A" }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

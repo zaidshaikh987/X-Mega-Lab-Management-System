@@ -1,8 +1,9 @@
-"""Thin administrator dashboard views for KPI summaries and patient accounts."""
+"""Thin administrator dashboard views for KPI summaries, trends, and account admin."""
 
 from datetime import date
 
 from django.contrib import messages
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import FormView, TemplateView
@@ -17,6 +18,7 @@ from accounts.services import (
 )
 from core.choices import PaymentMode, PaymentStatus, Role
 from core.mixins import RoleRequiredMixin
+from dashboard.analytics import export_revenue_csv
 from dashboard.selectors import (
     build_dashboard_summary,
     list_patients_for_admin,
@@ -35,6 +37,19 @@ def _parse_date_param(raw_date: str | None) -> date:
     return date.today()
 
 
+def _parse_month_param(raw_month: str | None, fallback: date) -> tuple[int, int]:
+    """Parse optional YYYY-MM month filter parameter or fall back to target date."""
+    if raw_month and len(raw_month) == 7 and raw_month[4] == "-":
+        try:
+            year = int(raw_month[:4])
+            month = int(raw_month[5:7])
+            if 1 <= month <= 12:
+                return year, month
+        except ValueError:
+            pass
+    return fallback.year, fallback.month
+
+
 def _parse_rating_param(raw_rating: str | None) -> int | None:
     """Parse optional 1-to-5 rating query parameter safely."""
     if raw_rating and raw_rating.isdigit():
@@ -45,27 +60,46 @@ def _parse_rating_param(raw_rating: str | None) -> int | None:
 
 
 class DashboardIndexView(RoleRequiredMixin, TemplateView):
-    """Display daily bookings, paid revenue, top tests, and filtered feedback."""
+    """Display daily & monthly bookings, revenue reports, trends, and feedback."""
 
     required_roles = (Role.ADMIN,)
     template_name = "dashboard/index.html"
 
     def get_context_data(self, **kwargs):
-        """Populate typed dashboard analytics for the requested date and rating."""
+        """Populate typed dashboard analytics for requested date, month, and rating."""
         context = super().get_context_data(**kwargs)
         target_date = _parse_date_param(self.request.GET.get("date"))
+        yr, mo = _parse_month_param(self.request.GET.get("month"), target_date)
         selected_rating = _parse_rating_param(self.request.GET.get("rating"))
-        summary = build_dashboard_summary(target_date, rating=selected_rating)
+        summary = build_dashboard_summary(
+            target_date,
+            rating=selected_rating,
+            month_year=(yr, mo),
+        )
         context.update(
             {
                 "summary": summary,
                 "daily_bookings": summary.daily_bookings,
                 "selected_date": target_date.isoformat(),
+                "selected_month": f"{yr:04d}-{mo:02d}",
                 "selected_rating": str(selected_rating) if selected_rating else "",
                 "rating_options": [5, 4, 3, 2, 1],
             }
         )
         return context
+
+
+class DashboardRevenueExportView(RoleRequiredMixin, View):
+    """Export all payment records as downloadable CSV report for administrators."""
+
+    required_roles = (Role.ADMIN,)
+
+    def get(self, request):
+        """Return CSV attachment containing itemized payment settlements."""
+        csv_body = export_revenue_csv()
+        response = HttpResponse(csv_body, content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="citylab-revenue-report.csv"'
+        return response
 
 
 class DashboardPatientsView(RoleRequiredMixin, TemplateView):

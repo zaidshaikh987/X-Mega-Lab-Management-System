@@ -264,3 +264,21 @@ def test_delete_booked_test_or_package_handled_gracefully(
     assert pkg_del_resp.status_code == 200
     assert b"Deactivate it instead" in pkg_del_resp.content
     assert TestPackage.objects.filter(pk=pkg.pk).exists()
+
+
+@pytest.mark.django_db
+def test_package_search_matches_included_tests_and_empty_filter_copy(client):
+    """Health package search matches included test names/categories and clear empty message."""
+    lipid = TestFactory(name="Lipid Profile", category="Biochemistry", sample_type="Blood")
+    panel = TestPackageFactory(name="Heart & Cholesterol Panel", description="Cardiac panel")
+    panel.tests.add(lipid)
+
+    match_resp = client.get(reverse("catalog:list"), {"q": "Lipid"})
+    assert match_resp.status_code == 200
+    assert b"Heart &amp; Cholesterol Panel" in match_resp.content
+
+    cat_resp = client.get(reverse("catalog:list"), {"category": "Biochemistry"})
+    assert b"Heart &amp; Cholesterol Panel" in cat_resp.content
+
+    none_resp = client.get(reverse("catalog:list"), {"q": "NoSuchPanelXYZ"})
+    assert b"No matching health packages found." in none_resp.content

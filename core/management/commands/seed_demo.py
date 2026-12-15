@@ -1,17 +1,17 @@
-"""Idempotent management command seeding demo users, catalog, and slots."""
+"""Idempotent management command seeding users, catalog items, and slots."""
 
+import os
 from datetime import date, time, timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils.crypto import get_random_string
 
 from accounts.models import LabStaff, Patient, User
 from catalog.models import Test, TestPackage
 from core.choices import Gender, Role
 from scheduling.models import TimeSlot
-
-DEMO_PASSWORD = "LabDemo9Password"
 
 STAFF_SEED = [
     ("staff1@citylab.test", "9000000011", "Senior Phlebotomist"),
@@ -83,30 +83,56 @@ class Command(BaseCommand):
 
     help = "Seed 1 admin, 3 staff, 5 patients, 12 tests, 3 packages, and 14 days of slots."
 
-    def _seed_admin_and_staff(self) -> None:
+    def add_arguments(self, parser) -> None:
+        """Accept optional runtime password via flag instead of storing secrets in source."""
+        parser.add_argument(
+            "--password",
+            dest="password",
+            default="",
+            help=(
+                "Password for newly created accounts "
+                "(defaults to SEED_DEMO_PASSWORD env or generated string)."
+            ),
+        )
+        parser.add_argument(
+            "--show-credentials",
+            action="store_true",
+            help="Print newly generated runtime password to stdout for local setup only.",
+        )
+
+    def _resolve_password(self, explicit: str) -> tuple[str, bool]:
+        """Resolve runtime seed password from CLI, env var, or secure random token."""
+        if explicit:
+            return explicit, False
+        env_password = os.environ.get("SEED_DEMO_PASSWORD", "").strip()
+        if env_password:
+            return env_password, False
+        return get_random_string(16), True
+
+    def _seed_admin_and_staff(self, password: str) -> None:
         """Create 1 admin and 3 lab staff accounts if missing."""
         if not User.objects.filter(username="admin@citylab.test").exists():
             User.objects.create_superuser(
                 username="admin@citylab.test",
                 email="admin@citylab.test",
                 mobile="9000000001",
-                password=DEMO_PASSWORD,
+                password=password,
             )
         for email, mobile, designation in STAFF_SEED:
             user = User.objects.filter(username=email).first()
             if user is None:
                 user = User.objects.create_staff(
-                    username=email, email=email, mobile=mobile, password=DEMO_PASSWORD
+                    username=email, email=email, mobile=mobile, password=password
                 )
             LabStaff.objects.get_or_create(user=user, defaults={"designation": designation})
 
-    def _seed_patients(self) -> None:
+    def _seed_patients(self, password: str) -> None:
         """Create 5 patient accounts and profiles if missing."""
         for email, mobile, full_name, gender, address in PATIENTS_SEED:
             user = User.objects.filter(username=email).first()
             if user is None:
                 user = User.objects.create_patient(
-                    username=email, email=email, mobile=mobile, password=DEMO_PASSWORD
+                    username=email, email=email, mobile=mobile, password=password
                 )
             Patient.objects.get_or_create(
                 user=user,
@@ -152,11 +178,14 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options) -> None:
         """Run all seed phases atomically and print summary counts."""
+        password, was_generated = self._resolve_password(options["password"])
         with transaction.atomic():
-            self._seed_admin_and_staff()
-            self._seed_patients()
+            self._seed_admin_and_staff(password)
+            self._seed_patients(password)
             self._seed_catalog()
             self._seed_slots()
+        if was_generated and options["show_credentials"]:
+            self.stdout.write(f"Generated local seed password: {password}")
         self.stdout.write(
             self.style.SUCCESS(
                 f"Seeded {User.objects.filter(role=Role.PATIENT).count()} patients, "

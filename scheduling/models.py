@@ -5,6 +5,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 
 from core.choices import AppointmentStatus
+from core.utils import format_slot_date, format_slot_window
 
 
 class TimeSlot(models.Model):
@@ -30,9 +31,14 @@ class TimeSlot(models.Model):
         ]
 
     def __str__(self) -> str:
-        start = self.start_time.strftime("%I:%M %p").lstrip("0") if self.start_time else ""
-        end = self.end_time.strftime("%I:%M %p").lstrip("0") if self.end_time else ""
-        return f"{self.slot_date} ({start} - {end})"
+        window = format_slot_window(self.start_time, self.end_time)
+        return f"{self.slot_date} ({window})"
+
+    @property
+    def display_label(self) -> str:
+        """Return consistent front-desk display label with human date."""
+        window = format_slot_window(self.start_time, self.end_time)
+        return f"{format_slot_date(self.slot_date)} ({window})"
 
     def clean(self) -> None:
         """Ensure slot end time is strictly after start time."""

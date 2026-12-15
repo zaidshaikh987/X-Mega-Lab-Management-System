@@ -14,7 +14,7 @@
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <div>
           <a href="{% url 'booking:detail' appointment.pk %}" class="fw-semibold text-decoration-none">Appointment #{{ appointment.pk }}</a>
-          <span class="text-muted ms-2">{{ appointment.slot.slot_date }} · {{ appointment.slot.start_time|time:"g:i A" }}</span>
+          <span class="text-muted ms-2">{{ appointment.slot.slot_date|date:"j M Y" }} · {{ appointment.slot.start_time|time:"g:i" }}–{{ appointment.slot.end_time|time:"g:i A" }}</span>
         </div>
         {% include "partials/_status_chip.html" with status=appointment.status label=appointment.get_status_display %}
       </div>

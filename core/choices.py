@@ -37,6 +37,23 @@ class PaymentMode(models.TextChoices):
     PAY_AT_LAB = "PAY_AT_LAB", "Pay at lab"
 
 
+class GatewayMethod(models.TextChoices):
+    """Supported online payment methods within gateway checkout."""
+
+    UPI = "UPI", "UPI"
+    CARD = "CARD", "Card"
+    NETBANKING = "NETBANKING", "NetBanking"
+    WALLET = "WALLET", "Wallet"
+    CASH = "CASH", "Pay at lab desk"
+
+
+class NotificationChannel(models.TextChoices):
+    """Supported outbound notification delivery channels."""
+
+    EMAIL = "EMAIL", "Email"
+    SMS = "SMS", "SMS"
+
+
 class PaymentStatus(models.TextChoices):
     """Settlement state of an appointment payment."""
 

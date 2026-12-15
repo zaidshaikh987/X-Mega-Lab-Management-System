@@ -9,8 +9,12 @@ from django.views.generic import FormView, TemplateView
 from accounts.selectors import get_patient_for_user
 from booking.cart import clear_cart, load_cart, save_cart
 from booking.forms import CartItemSelectionForm, SlotCollectionForm
-from booking.selectors import get_appointment_for_actor, resolve_cart_catalog_summary
+from booking.selectors import (
+    get_appointment_for_actor,
+    resolve_cart_catalog_summary,
+)
 from booking.services import BookingPayload, book_appointment, cancel_appointment
+from booking.tracking import build_appointment_qr_svg, build_lifecycle_steps, build_tracking_url
 from core.choices import CollectionType, Role
 from core.exceptions import AppError
 from core.mixins import RoleRequiredMixin
@@ -170,17 +174,25 @@ class BookingStep3ReviewView(RoleRequiredMixin, TemplateView):
 
 
 class AppointmentDetailView(RoleRequiredMixin, TemplateView):
-    """Display an appointment's status, items, slot window, and actions."""
+    """Display an appointment's status, items, QR code, lifecycle timeline, and actions."""
 
     required_roles = (Role.PATIENT, Role.STAFF, Role.ADMIN)
     template_name = "booking/detail.html"
 
     def get_context_data(self, **kwargs):
-        """Load appointment enforcing patient ownership check."""
+        """Load appointment enforcing patient ownership check alongside QR & lifecycle data."""
         context = super().get_context_data(**kwargs)
         appointment = get_appointment_for_actor(self.kwargs["pk"], self.request.user)
-        context["appointment"] = appointment
-        context["can_cancel"] = appointment.status in ("BOOKED", "CONFIRMED")
+        context.update(
+            {
+                "appointment": appointment,
+                "can_cancel": appointment.status in ("BOOKED", "CONFIRMED"),
+                "qr_svg": build_appointment_qr_svg(appointment, self.request),
+                "tracking_url": build_tracking_url(appointment, self.request),
+                "lifecycle_steps": build_lifecycle_steps(appointment),
+                "tracking_events": appointment.events.all(),
+            }
+        )
         return context
 
 

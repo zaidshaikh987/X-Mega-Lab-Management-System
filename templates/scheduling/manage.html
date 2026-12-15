@@ -22,7 +22,7 @@
       <tbody>
         {% for slot in slots %}
         <tr>
-          <td>{{ slot.slot_date }}</td>
+          <td>{{ slot.slot_date|date:"j M Y" }}</td>
           <td>{{ slot.start_time|time:"g:i A" }} – {{ slot.end_time|time:"g:i A" }}</td>
           <td class="tabular-nums">{{ slot.booked_count }} / {{ slot.max_bookings }}</td>
           <td>{% if slot.is_active %}Active{% else %}Inactive{% endif %}</td>

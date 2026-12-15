@@ -125,6 +125,8 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="lab@example.test")
+SMS_BACKEND = env("SMS_BACKEND", default="sandbox")
+SMS_WEBHOOK_URL = env("SMS_WEBHOOK_URL", default="")
 
 CACHES = {
     "default": {

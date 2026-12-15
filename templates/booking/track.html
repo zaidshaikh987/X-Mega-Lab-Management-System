@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Track Sample {{ appointment.sample_code }} — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="card lab-card p-4 mx-auto" style="max-width: 48rem;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <p class="small text-muted mb-1">QR Sample Tracking</p>
+      <h1 class="h3 fw-bold mb-1">Sample {{ appointment.sample_code }}</h1>
+      <p class="text-muted mb-0">
+        Appointment #{{ appointment.pk }} · {{ appointment.patient.full_name }} ·
+        {{ appointment.slot.slot_date|date:"j M Y" }}, {{ appointment.slot.start_time|time:"g:i" }}–{{ appointment.slot.end_time|time:"g:i A" }}
+      </p>
+    </div>
+    {% include "partials/_status_chip.html" with status=appointment.status label=appointment.get_status_display %}
+  </div>
+
+  {% include "booking/_sample_lifecycle.html" %}
+
+  {% if is_staff_viewer %}
+  <div class="p-3 rounded bg-light border mb-3">
+    <h2 class="h6 fw-semibold mb-2">Staff quick actions</h2>
+    <div class="d-flex flex-wrap gap-2">
+      {% if appointment.status == "BOOKED" %}
+      <form method="post" action="{% url 'staff:confirm' appointment.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">Confirm appointment</button>
+      </form>
+      {% elif appointment.status == "CONFIRMED" %}
+      <form method="post" action="{% url 'staff:collect_sample' appointment.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">Mark sample collected</button>
+      </form>
+      {% elif appointment.status == "SAMPLE_COLLECTED" %}
+      <form method="post" action="{% url 'staff:start_processing' appointment.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">Start processing</button>
+      </form>
+      {% elif appointment.status == "PROCESSING" %}
+      <a href="{% url 'reports:upload' appointment.pk %}" class="btn btn-primary btn-sm">Enter results / upload report</a>
+      {% elif appointment.status == "REPORT_READY" %}
+      <form method="post" action="{% url 'staff:complete' appointment.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">Mark completed</button>
+      </form>
+      {% endif %}
+      {% if appointment.collection_type == "HOME_COLLECTION" and appointment.status != "COMPLETED" and appointment.status != "CANCELLED" %}
+      <a href="{% url 'staff:assign_home_collection' appointment.pk %}" class="btn btn-outline-primary btn-sm">Assign phlebotomist / ETA</a>
+      {% endif %}
+      <a href="{% url 'staff:queue' %}" class="btn btn-outline-secondary btn-sm">Back to staff console</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'booking:detail' appointment.pk %}" class="btn btn-primary">Appointment details</a>
+    {% if appointment.report %}
+    <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success">Download lab report</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

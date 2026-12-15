@@ -101,11 +101,22 @@
           <h3 class="h5 fw-semibold mb-0">
             <a href="{% url 'catalog:package_detail' pkg.pk %}" class="text-decoration-none text-dark">{{ pkg.name }}</a>
           </h3>
-          {% if not pkg.is_active %}
-          <span class="badge text-bg-secondary">Inactive</span>
-          {% endif %}
+          <div class="d-flex align-items-center gap-1">
+            <span class="badge text-bg-light border tabular-nums">{{ pkg.tests.count }} tests</span>
+            {% if not pkg.is_active %}
+            <span class="badge text-bg-secondary">Inactive</span>
+            {% endif %}
+          </div>
         </div>
-        <p class="small text-muted mb-3">{{ pkg.description|default:"Routine diagnostic panel." }}</p>
+        <p class="small text-muted mb-2">{{ pkg.description|default:"Routine diagnostic panel." }}</p>
+        {% if pkg.tests.all %}
+        <p class="small mb-3">
+          <span class="fw-semibold">Includes:</span>
+          {% for included in pkg.tests.all %}
+            {{ included.name }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </p>
+        {% endif %}
       </div>
       <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
         <span class="price-value fw-bold">{{ pkg.formatted_price }}</span>
@@ -126,8 +137,13 @@
 </div>
 {% else %}
 <div class="card lab-card p-4 text-center">
+  {% if has_filters %}
+  <p class="mb-3">No matching health packages found.</p>
+  <div><a href="{% url 'catalog:list' %}" class="btn btn-outline-primary">Show all tests &amp; packages</a></div>
+  {% else %}
   <p class="mb-3">No health packages listed yet.</p>
   <div><a href="{% url 'catalog:list' %}" class="btn btn-outline-primary">Browse all tests</a></div>
+  {% endif %}
 </div>
 {% endif %}
 {% endblock %}

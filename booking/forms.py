@@ -2,8 +2,8 @@
 
 from django import forms
 from django.core.exceptions import ValidationError
-from django.utils import timezone
 
+from accounts.models import LabStaff
 from catalog.models import Test, TestPackage
 from core.choices import CollectionType
 from core.forms import AccessibleFormMixin
@@ -35,10 +35,21 @@ class SlotRadioSelect(forms.RadioSelect):
             return option
         if slot_item.is_full:
             option["attrs"]["disabled"] = True
-            option["label"] = f"{slot_item} — Full"
+            option["label"] = f"{slot_item.display_label} — Full"
         else:
-            option["label"] = f"{slot_item} ({slot_item.remaining_capacity} seats left)"
+            seats = slot_item.remaining_capacity
+            option["label"] = f"{slot_item.display_label} ({seats} seats left)"
         return option
+
+
+class SlotCapacityChoiceField(forms.ModelChoiceField):
+    """ModelChoiceField rendering consistent human dates and seat counts."""
+
+    def label_from_instance(self, obj: TimeSlot) -> str:
+        """Display readable slot label with seat availability."""
+        if obj.is_full:
+            return f"{obj.display_label} — Full"
+        return f"{obj.display_label} ({obj.remaining_capacity} seats left)"
 
 
 class CartItemSelectionForm(AccessibleFormMixin, forms.Form):
@@ -136,7 +147,7 @@ class SlotCollectionForm(AccessibleFormMixin, forms.Form):
 class RescheduleSlotForm(AccessibleFormMixin, forms.Form):
     """Form allowing staff to move an appointment to another active slot."""
 
-    slot = forms.ModelChoiceField(
+    slot = SlotCapacityChoiceField(
         queryset=TimeSlot.objects.none(),
         label="New appointment time slot",
         empty_label=None,
@@ -144,7 +155,36 @@ class RescheduleSlotForm(AccessibleFormMixin, forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        today = timezone.localdate()
-        self.fields["slot"].queryset = TimeSlot.objects.filter(
-            is_active=True, slot_date__gte=today
-        ).order_by("slot_date", "start_time")
+        self.fields["slot"].queryset = get_booking_slots_queryset()
+
+
+class SampleLookupForm(AccessibleFormMixin, forms.Form):
+    """Form allowing staff to locate a sample by code or QR token."""
+
+    code = forms.CharField(
+        max_length=120,
+        label="Sample code or QR link",
+        help_text="Scan the sample QR or enter the sample ID (for example, CLB-20261215-A1B2C3).",
+    )
+
+
+class HomeCollectionAssignForm(AccessibleFormMixin, forms.Form):
+    """Form allowing staff to assign a phlebotomist and ETA for home collection."""
+
+    assigned_staff = forms.ModelChoiceField(
+        queryset=LabStaff.objects.select_related("user").filter(user__is_active=True),
+        label="Assigned phlebotomist / staff",
+        empty_label="Select lab staff member",
+    )
+    estimated_arrival = forms.DateTimeField(
+        required=False,
+        label="Estimated arrival time",
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        help_text="Expected arrival date and time for home sample pickup.",
+    )
+    note = forms.CharField(
+        required=False,
+        label="Dispatch note",
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text="Optional pickup coordination update for the patient.",
+    )

@@ -4,7 +4,14 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <div>
     <h1 class="h3 fw-bold mb-1">Staff appointment queue</h1>
-    <p class="text-muted mb-0">Confirm bookings, record sample stages, and reschedule visits.</p>
+    <p class="text-muted mb-0">Confirm bookings, dispatch home collection, track QR samples, and update stages.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'staff:scan' %}" class="btn btn-outline-primary">QR sample lookup</a>
+    <form method="post" action="{% url 'notifications:send_reminders' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-secondary">Send visit reminders</button>
+    </form>
   </div>
 </div>
 
@@ -41,6 +48,7 @@
       <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
         <div>
           <a href="{% url 'booking:detail' appt.pk %}" class="fw-bold text-decoration-none">Appointment #{{ appt.pk }}</a>
+          <span class="badge text-bg-light border tabular-nums ms-2">{{ appt.sample_code }}</span>
           <span class="ms-2 fw-semibold">{{ appt.patient.full_name }}</span>
           <span class="text-muted ms-2">{{ appt.patient.user.mobile }}</span>
         </div>
@@ -50,11 +58,17 @@
       <p class="small text-muted mb-2">
         {{ appt.slot.slot_date|date:"j M Y" }} · {{ appt.slot.start_time|time:"g:i" }}–{{ appt.slot.end_time|time:"g:i A" }} · {{ appt.get_collection_type_display }}
         {% if appt.address %} · {{ appt.address }}{% endif %}
+        {% if appt.assigned_staff %} · Phlebotomist: {{ appt.assigned_staff.designation }}{% endif %}
+        {% if appt.estimated_arrival %} (ETA {{ appt.estimated_arrival|date:"j M Y, g:i A" }}){% endif %}
       </p>
 
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
         <span class="price-value fw-semibold">{{ appt.formatted_total }}</span>
         <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'booking:track' appt.tracking_token %}" class="btn btn-outline-secondary btn-sm">Track QR</a>
+          {% if appt.collection_type == "HOME_COLLECTION" and appt.status != "COMPLETED" and appt.status != "CANCELLED" %}
+          <a href="{% url 'staff:assign_home_collection' appt.pk %}" class="btn btn-outline-primary btn-sm">Assign staff / ETA</a>
+          {% endif %}
           {% if appt.status == "BOOKED" %}
           <form method="post" action="{% url 'staff:confirm' appt.pk %}">
             {% csrf_token %}

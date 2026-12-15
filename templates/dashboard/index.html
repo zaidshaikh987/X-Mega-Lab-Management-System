@@ -3,23 +3,28 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1">Operations dashboard</h1>
-    <p class="text-muted mb-0">Daily bookings, paid revenue, popular tests, and patient feedback.</p>
+    <h1 class="h3 fw-bold mb-1">Operations &amp; analytics dashboard</h1>
+    <p class="text-muted mb-0">Daily bookings, monthly trends, revenue breakdowns, and patient feedback.</p>
   </div>
   <div class="d-flex flex-wrap gap-2">
     <a href="{% url 'dashboard:patients' %}" class="btn btn-outline-primary">Manage patients</a>
     <a href="{% url 'dashboard:staff' %}" class="btn btn-outline-primary">Manage staff</a>
     <a href="{% url 'dashboard:payments' %}" class="btn btn-outline-primary">Payment records</a>
+    <a href="{% url 'dashboard:revenue_export' %}" class="btn btn-outline-success">Export revenue CSV</a>
   </div>
 </div>
 
 <form method="get" class="card lab-card p-3 mb-4" data-skeleton-form>
   <div class="row g-2 align-items-end">
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-3">
       <label class="form-label fw-semibold" for="dashDate">Bookings date</label>
       <input id="dashDate" type="date" name="date" value="{{ selected_date }}" class="form-control">
     </div>
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-3">
+      <label class="form-label fw-semibold" for="dashMonth">Analytics month</label>
+      <input id="dashMonth" type="month" name="month" value="{{ selected_month }}" class="form-control">
+    </div>
+    <div class="col-12 col-md-3">
       <label class="form-label fw-semibold" for="ratingFilter">Feedback rating</label>
       <select id="ratingFilter" name="rating" class="form-select">
         <option value="">All ratings</option>
@@ -28,7 +33,7 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-12 col-md-4 d-flex gap-2">
+    <div class="col-12 col-md-3 d-flex gap-2">
       <button type="submit" class="btn btn-primary w-100">Update view</button>
       <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary">Reset</a>
     </div>
@@ -38,16 +43,105 @@
 {% include "partials/_skeleton_list.html" %}
 
 <div class="row g-3 mb-4">
-  <div class="col-12 col-md-6">
-    <div class="card lab-card p-3">
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="card lab-card p-3 h-100">
       <p class="small text-muted mb-1">Bookings for {{ summary.target_date|date:"j M Y" }}</p>
       <p class="h2 fw-bold tabular-nums mb-0">{{ summary.daily_bookings }}</p>
     </div>
   </div>
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="card lab-card p-3 h-100">
+      <p class="small text-muted mb-1">{{ summary.monthly_label }} bookings</p>
+      <p class="h2 fw-bold tabular-nums mb-0">{{ summary.monthly_bookings }}</p>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="card lab-card p-3 h-100">
+      <p class="small text-muted mb-1">{{ summary.monthly_label }} paid revenue</p>
+      <p class="h2 fw-bold price-value text-teal mb-0">{{ summary.formatted_monthly_revenue }}</p>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="card lab-card p-3 h-100">
+      <p class="small text-muted mb-1">All-time paid revenue</p>
+      <p class="h3 fw-bold price-value text-teal mb-1">{{ summary.formatted_revenue }}</p>
+      <p class="small text-muted mb-0 tabular-nums">Pending: {{ summary.formatted_pending_revenue }} · Refunded: {{ summary.formatted_refunded_revenue }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-7">
+    <div class="card lab-card p-3 h-100">
+      <h2 class="h5 fw-semibold mb-3">14-day booking &amp; revenue trend</h2>
+      <div class="d-flex align-items-end gap-1 border-bottom pb-2 mb-2" style="height: 120px;" aria-label="14-day booking trend bars">
+        {% for pt in summary.daily_trend %}
+        <div class="flex-fill d-flex flex-column align-items-center justify-content-end h-100">
+          <span class="small tabular-nums text-muted" style="font-size: 0.7rem;">{{ pt.bookings }}</span>
+          <div class="w-75 rounded-top" style="height: {{ pt.bar_pct }}%; background-color: var(--lab-teal);" title="{{ pt.label }}: {{ pt.bookings }} booking(s), {{ pt.formatted_revenue }}"></div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="d-flex justify-content-between small text-muted tabular-nums">
+        <span>{{ summary.daily_trend.0.label }}</span>
+        <span>{{ summary.daily_trend.6.label }}</span>
+        <span>{{ summary.daily_trend.13.label }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="card lab-card p-3 h-100">
+      <h2 class="h5 fw-semibold mb-3">6-month revenue &amp; booking summary</h2>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th class="text-end">Bookings</th>
+              <th class="text-end">Paid Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in summary.monthly_trend %}
+            <tr>
+              <td>{{ row.label }}</td>
+              <td class="text-end tabular-nums">{{ row.bookings }}</td>
+              <td class="text-end price-value fw-semibold">{{ row.formatted_revenue }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
   <div class="col-12 col-md-6">
-    <div class="card lab-card p-3">
-      <p class="small text-muted mb-1">Paid revenue</p>
-      <p class="h2 fw-bold price-value text-teal mb-0">{{ summary.formatted_revenue }}</p>
+    <div class="card lab-card p-3 h-100">
+      <h2 class="h5 fw-semibold mb-3">Revenue by payment mode</h2>
+      <ul class="list-group list-group-flush">
+        {% for row in summary.revenue_by_mode %}
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <span>{{ row.label }} ({{ row.count }})</span>
+          <span class="price-value fw-semibold">{{ row.formatted_amount }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="card lab-card p-3 h-100">
+      <h2 class="h5 fw-semibold mb-3">Collection mode mix</h2>
+      <ul class="list-group list-group-flush">
+        {% for row in summary.collection_mix %}
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <span>{{ row.label }} ({{ row.count }})</span>
+          <span class="price-value fw-semibold">{{ row.formatted_amount }}</span>
+        </li>
+        {% endfor %}
+      </ul>
     </div>
   </div>
 </div>
@@ -57,11 +151,11 @@
     <div class="card lab-card p-3 h-100">
       <h2 class="h5 fw-semibold mb-3">Top 10 booked tests</h2>
       {% if summary.top_tests %}
-      <div class="table-responsive">
+      <div class="table-responsive mb-3">
         <table class="table align-middle mb-0">
           <thead>
             <tr>
-              <th>Test</th>
+              <th>Test (direct + package)</th>
               <th class="text-end">Bookings</th>
             </tr>
           </thead>
@@ -78,6 +172,18 @@
       {% else %}
       <p class="text-muted mb-3">No booked tests recorded yet.</p>
       <div><a href="{% url 'catalog:manage' %}" class="btn btn-outline-primary btn-sm">Open catalog</a></div>
+      {% endif %}
+
+      {% if summary.top_packages %}
+      <h3 class="h6 fw-semibold mb-2 pt-2 border-top">Popular health packages</h3>
+      <ul class="list-group list-group-flush">
+        {% for pkg in summary.top_packages %}
+        <li class="list-group-item px-0 d-flex justify-content-between">
+          <span>{{ pkg.name }}</span>
+          <span class="tabular-nums fw-semibold">{{ pkg.booking_count }}</span>
+        </li>
+        {% endfor %}
+      </ul>
       {% endif %}
     </div>
   </div>

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Notifications — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Notifications &amp; alerts</h1>
+    <p class="text-muted mb-0">Automated Email and SMS confirmations, reminders, and report alerts.</p>
+  </div>
+  <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">Back to profile</a>
+</div>
+
+<div class="card lab-card p-3">
+  {% if notifications %}
+  <div class="list-group list-group-flush">
+    {% for note in notifications %}
+    <div class="list-group-item px-0 py-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge text-bg-light border">{{ note.get_channel_display }}</span>
+          <span class="fw-semibold">{{ note.kind }}</span>
+          {% if note.appointment_id %}
+          <a href="{% url 'booking:detail' note.appointment_id %}" class="small text-decoration-none">Appointment #{{ note.appointment_id }}</a>
+          {% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge {% if note.status == 'SENT' %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ note.status }}</span>
+          <span class="small text-muted tabular-nums">{{ note.sent_at|date:"j M Y, g:i A" }}</span>
+        </div>
+      </div>
+      <p class="small text-muted mb-1">To: {{ note.recipient|default:note.user.email }}</p>
+      <p class="small mb-0" style="white-space: pre-line;">{{ note.message }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center p-4">
+    <p class="mb-3">No alerts sent yet.</p>
+    <a href="{% url 'catalog:list' %}" class="btn btn-primary">Browse tests</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -68,9 +68,27 @@
     });
   }
 
+  function syncGatewayPanel() {
+    var modeRadios = document.querySelectorAll('input[name="mode"]');
+    var panel = document.getElementById("online-gateway-panel");
+    if (!modeRadios.length || !panel) {
+      return;
+    }
+    function update() {
+      var selected = document.querySelector('input[name="mode"]:checked');
+      var isOnline = !selected || selected.value === "ONLINE_DEMO";
+      panel.classList.toggle("d-none", !isOnline);
+    }
+    modeRadios.forEach(function (radio) {
+      radio.addEventListener("change", update);
+    });
+    update();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     syncAddressVisibility();
     initCartTotals();
     initSingleSubmit();
+    syncGatewayPanel();
   });
 })();

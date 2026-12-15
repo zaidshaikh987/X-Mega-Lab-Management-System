@@ -222,7 +222,54 @@ html {
 }
 
 .lab-toast-stack {
+  top: 4.5rem;
   z-index: 1090;
+}
+
+.lab-qr-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--lab-border);
+  border-radius: 0.5rem;
+}
+
+.lab-qr-box svg {
+  width: 132px;
+  height: 132px;
+  display: block;
+}
+
+.lab-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lab-timeline-step {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--lab-border);
+  border-radius: 0.5rem;
+  background: var(--lab-surface);
+}
+
+.lab-timeline-step.is-done {
+  border-color: #10b981;
+  background: #ecfdf5;
+}
+
+.lab-timeline-step.is-current {
+  border-color: var(--lab-teal);
+  background: var(--lab-teal-soft);
+  font-weight: 600;
 }
 
 @media (max-width: 768px) {

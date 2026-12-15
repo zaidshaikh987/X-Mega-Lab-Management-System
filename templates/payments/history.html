@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Payment history — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Payment &amp; transaction history</h1>
+    <p class="text-muted mb-0">Track paid charges, pending lab-desk dues, refunds, and PDF receipts.</p>
+  </div>
+  <a href="{% url 'accounts:history' %}" class="btn btn-outline-secondary">My appointments</a>
+</div>
+
+<div class="card lab-card p-3">
+  {% if payments %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Transaction Ref</th>
+          <th>Appointment</th>
+          <th>Channel</th>
+          <th>Status</th>
+          <th class="text-end">Amount</th>
+          <th>Date</th>
+          <th>Receipts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pay in payments %}
+        <tr>
+          <td class="text-monospace small">{{ pay.transaction_ref|default:pay.idempotency_key|truncatechars:18 }}</td>
+          <td>
+            <a href="{% url 'booking:detail' pay.appointment_id %}" class="fw-semibold text-decoration-none">#{{ pay.appointment_id }}</a>
+            <div class="small text-muted">{{ pay.appointment.slot.slot_date|date:"j M Y" }}</div>
+          </td>
+          <td>{{ pay.get_gateway_method_display }}</td>
+          <td>{% include "partials/_status_chip.html" with status=pay.status label=pay.get_status_display %}</td>
+          <td class="text-end price-value fw-semibold">{{ pay.formatted_amount }}</td>
+          <td class="small text-muted">{{ pay.paid_at|default:pay.created_at|date:"j M Y, g:i A" }}</td>
+          <td>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="{% url 'payments:receipt' pay.appointment_id %}" class="btn btn-outline-primary btn-sm">View</a>
+              <a href="{% url 'payments:receipt_pdf' pay.appointment_id %}" class="btn btn-outline-success btn-sm">PDF</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center p-4">
+    <p class="mb-3">No payment transactions recorded yet.</p>
+    <a href="{% url 'catalog:list' %}" class="btn btn-primary">Browse tests</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

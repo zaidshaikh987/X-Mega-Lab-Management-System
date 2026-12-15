@@ -1,13 +1,24 @@
-"""Booking models for laboratory appointments and snapshotted line items."""
+"""Booking models for laboratory appointments, items, and sample tracking events."""
 
+import uuid
+
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
-from accounts.models import Patient
+from accounts.models import LabStaff, Patient
 from catalog.models import Test, TestPackage
 from core.choices import AppointmentStatus, CollectionType
 from core.utils import format_currency
 from scheduling.models import TimeSlot
+
+
+def generate_sample_code() -> str:
+    """Generate a unique human-readable laboratory sample code."""
+    stamp = timezone.localdate().strftime("%Y%m%d")
+    suffix = uuid.uuid4().hex[:6].upper()
+    return f"CLB-{stamp}-{suffix}"
 
 
 class Appointment(models.Model):
@@ -35,6 +46,26 @@ class Appointment(models.Model):
         default=AppointmentStatus.BOOKED,
         db_index=True,
     )
+    sample_code = models.CharField(
+        max_length=24,
+        unique=True,
+        default=generate_sample_code,
+        db_index=True,
+    )
+    tracking_token = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+        db_index=True,
+    )
+    assigned_staff = models.ForeignKey(
+        LabStaff,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_appointments",
+    )
+    estimated_arrival = models.DateTimeField(null=True, blank=True)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
     booked_at = models.DateTimeField(auto_now_add=True, db_index=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
@@ -123,3 +154,30 @@ class AppointmentItem(models.Model):
     def formatted_price(self) -> str:
         """Return formatted unit price with currency suffix."""
         return format_currency(self.unit_price)
+
+
+class SampleTrackingEvent(models.Model):
+    """Timestamped lifecycle milestone recorded for sample & home collection tracking."""
+
+    appointment = models.ForeignKey(
+        Appointment,
+        on_delete=models.CASCADE,
+        related_name="events",
+    )
+    stage = models.CharField(max_length=24, db_index=True)
+    title = models.CharField(max_length=80)
+    note = models.TextField(blank=True, default="")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sample_events",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.stage} — Appointment #{self.appointment_id}"

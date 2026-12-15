@@ -1,23 +1,60 @@
 {% extends "base.html" %}
 {% block title %}Upload report for Appointment #{{ appointment.pk }} — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 36rem;">
-  <h1 class="h3 fw-bold mb-1">Upload lab report</h1>
+<div class="card lab-card p-4 mx-auto" style="max-width: 52rem;">
+  <h1 class="h3 fw-bold mb-1">Publish diagnostic report</h1>
   <p class="text-muted mb-3">
-    Appointment #{{ appointment.pk }} · {{ appointment.patient.full_name }}
+    Appointment #{{ appointment.pk }} · {{ appointment.sample_code }} · {{ appointment.patient.full_name }}
   </p>
   {% if existing_report %}
   <div class="alert alert-info">
-    A report is already attached. Uploading a new file replaces the current file.
+    A report is already attached. Saving updates the report file and structured results.
   </div>
   {% endif %}
   <form method="post" enctype="multipart/form-data" data-validate-blur novalidate>
     {% csrf_token %}
-    {% for field in form %}
-      {% include "partials/_form_field.html" with field=field %}
-    {% endfor %}
+    {% include "partials/_form_field.html" with field=form.file %}
+
+    <h2 class="h5 fw-semibold mt-4 mb-2">Structured test results &amp; reference ranges</h2>
+    <p class="small text-muted mb-3">
+      Enter laboratory measurements below. If no file is uploaded above, CityLab generates a downloadable A4 PDF automatically.
+    </p>
+    {{ param_formset.management_form }}
+    {% if param_formset.non_form_errors %}
+    <div class="alert alert-danger" role="alert">{{ param_formset.non_form_errors }}</div>
+    {% endif %}
+    <div class="table-responsive mb-3">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Test</th>
+            <th>Parameter</th>
+            <th>Observed</th>
+            <th>Unit</th>
+            <th>Reference range</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for subform in param_formset %}
+          <tr>
+            <td>{{ subform.test_name }}</td>
+            <td>{{ subform.parameter_name }}</td>
+            <td>{{ subform.observed_value }}</td>
+            <td>{{ subform.unit }}</td>
+            <td>{{ subform.reference_range }}</td>
+          </tr>
+          {% if subform.non_field_errors %}
+          <tr>
+            <td colspan="5" class="text-danger small">{{ subform.non_field_errors }}</td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
     <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary">Upload report</button>
+      <button type="submit" class="btn btn-primary">Publish report</button>
       <a href="{% url 'staff:queue' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
   </form>

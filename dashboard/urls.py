@@ -6,6 +6,7 @@ from dashboard.views import (
     DashboardIndexView,
     DashboardPatientsView,
     DashboardPaymentsView,
+    DashboardRevenueExportView,
     DashboardStaffCreateView,
     DashboardStaffView,
     DashboardTogglePatientView,
@@ -16,6 +17,7 @@ app_name = "dashboard"
 
 urlpatterns = [
     path("", DashboardIndexView.as_view(), name="index"),
+    path("export/revenue.csv", DashboardRevenueExportView.as_view(), name="revenue_export"),
     path("patients/", DashboardPatientsView.as_view(), name="patients"),
     path(
         "patients/<int:pk>/toggle/",

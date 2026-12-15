@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from accounts.models import Patient
 from booking.models import Appointment, AppointmentItem
+from booking.tracking import record_tracking_event
 from booking.validators import (
     assert_not_duplicate,
     load_selected_items,
@@ -31,6 +32,15 @@ ALLOWED_TRANSITIONS: dict[str, set[str]] = {
     AppointmentStatus.REPORT_READY: {AppointmentStatus.COMPLETED},
     AppointmentStatus.COMPLETED: set(),
     AppointmentStatus.CANCELLED: set(),
+}
+
+STATUS_EVENT_TITLES: dict[str, str] = {
+    AppointmentStatus.CONFIRMED: "Appointment confirmed",
+    AppointmentStatus.SAMPLE_COLLECTED: "Sample collected",
+    AppointmentStatus.PROCESSING: "Sample processing started",
+    AppointmentStatus.REPORT_READY: "Diagnostic report ready",
+    AppointmentStatus.COMPLETED: "Appointment completed",
+    AppointmentStatus.CANCELLED: "Appointment cancelled",
 }
 
 
@@ -63,7 +73,7 @@ def _emit_post_commit(signal_name: str, appointment_id: int) -> None:
 
 
 def book_appointment(payload: BookingPayload) -> Appointment:
-    """Create an Appointment and snapshotted AppointmentItems atomically."""
+    """Create an Appointment, snapshotted items, and initial tracking event atomically."""
     cleaned_address = normalized_address(payload.collection_type, payload.address)
     tests, packages = load_selected_items(payload.test_ids, payload.package_ids)
     total = sum((item.price for item in tests), Decimal("0.00")) + sum(
@@ -91,6 +101,13 @@ def book_appointment(payload: BookingPayload) -> Appointment:
             for pkg in packages
         ]
         AppointmentItem.objects.bulk_create(lines)
+        record_tracking_event(
+            appointment=appointment,
+            stage=AppointmentStatus.BOOKED,
+            title="Appointment booked",
+            note=f"Sample ID: {appointment.sample_code} ({slot.display_label})",
+            actor=payload.patient.user,
+        )
         logger.info(
             "Appointment booked appointment_id=%s user_id=%s slot_id=%s",
             appointment.pk,
@@ -101,7 +118,12 @@ def book_appointment(payload: BookingPayload) -> Appointment:
         return appointment
 
 
-def transition_appointment(appointment: Appointment, new_status: str) -> Appointment:
+def transition_appointment(
+    appointment: Appointment,
+    new_status: str,
+    actor=None,
+    note: str = "",
+) -> Appointment:
     """Move appointment to new_status if permitted by ALLOWED_TRANSITIONS."""
     allowed = ALLOWED_TRANSITIONS.get(appointment.status, set())
     if new_status not in allowed:
@@ -116,6 +138,13 @@ def transition_appointment(appointment: Appointment, new_status: str) -> Appoint
             appointment.cancelled_at = timezone.now()
             fields.append("cancelled_at")
         appointment.save(update_fields=fields)
+        record_tracking_event(
+            appointment=appointment,
+            stage=new_status,
+            title=STATUS_EVENT_TITLES.get(new_status, new_status),
+            note=note,
+            actor=actor,
+        )
         logger.info(
             "Appointment transitioned appointment_id=%s status=%s",
             appointment.pk,
@@ -134,7 +163,11 @@ def cancel_appointment(appointment: Appointment, actor_user) -> Appointment:
     if not is_privileged and appointment.patient.user_id != actor_user.pk:
         raise PermissionDenied("You may only cancel your own appointments.")
     with transaction.atomic():
-        updated = transition_appointment(appointment, AppointmentStatus.CANCELLED)
+        updated = transition_appointment(
+            appointment,
+            AppointmentStatus.CANCELLED,
+            actor=actor_user,
+        )
         payment = getattr(updated, "payment", None)
         if payment is not None and payment.status == PaymentStatus.PAID:
             payment.status = PaymentStatus.REFUNDED
@@ -143,7 +176,11 @@ def cancel_appointment(appointment: Appointment, actor_user) -> Appointment:
         return updated
 
 
-def reschedule_appointment(appointment: Appointment, new_slot_id: int) -> Appointment:
+def reschedule_appointment(
+    appointment: Appointment,
+    new_slot_id: int,
+    actor=None,
+) -> Appointment:
     """Move an active BOOKED or CONFIRMED appointment to a new open slot."""
     if appointment.status not in (AppointmentStatus.BOOKED, AppointmentStatus.CONFIRMED):
         raise InvalidTransition("Only booked or confirmed appointments can be rescheduled.")
@@ -151,6 +188,13 @@ def reschedule_appointment(appointment: Appointment, new_slot_id: int) -> Appoin
         new_slot = lock_available_slot(new_slot_id)
         appointment.slot = new_slot
         appointment.save(update_fields=["slot"])
+        record_tracking_event(
+            appointment=appointment,
+            stage="RESCHEDULED",
+            title="Appointment rescheduled",
+            note=f"Moved to {new_slot.display_label}",
+            actor=actor,
+        )
         logger.info(
             "Appointment rescheduled appointment_id=%s new_slot_id=%s",
             appointment.pk,
@@ -160,26 +204,26 @@ def reschedule_appointment(appointment: Appointment, new_slot_id: int) -> Appoin
         return appointment
 
 
-def confirm_appointment(appointment: Appointment) -> Appointment:
+def confirm_appointment(appointment: Appointment, actor=None) -> Appointment:
     """Move a booked appointment into CONFIRMED status."""
-    return transition_appointment(appointment, AppointmentStatus.CONFIRMED)
+    return transition_appointment(appointment, AppointmentStatus.CONFIRMED, actor=actor)
 
 
-def collect_sample(appointment: Appointment) -> Appointment:
+def collect_sample(appointment: Appointment, actor=None) -> Appointment:
     """Mark a confirmed appointment sample as collected."""
-    return transition_appointment(appointment, AppointmentStatus.SAMPLE_COLLECTED)
+    return transition_appointment(appointment, AppointmentStatus.SAMPLE_COLLECTED, actor=actor)
 
 
-def start_processing(appointment: Appointment) -> Appointment:
+def start_processing(appointment: Appointment, actor=None) -> Appointment:
     """Move a collected sample into lab PROCESSING status."""
-    return transition_appointment(appointment, AppointmentStatus.PROCESSING)
+    return transition_appointment(appointment, AppointmentStatus.PROCESSING, actor=actor)
 
 
-def mark_report_ready(appointment: Appointment) -> Appointment:
+def mark_report_ready(appointment: Appointment, actor=None) -> Appointment:
     """Move a processing appointment into REPORT_READY status."""
-    return transition_appointment(appointment, AppointmentStatus.REPORT_READY)
+    return transition_appointment(appointment, AppointmentStatus.REPORT_READY, actor=actor)
 
 
-def complete_appointment(appointment: Appointment) -> Appointment:
+def complete_appointment(appointment: Appointment, actor=None) -> Appointment:
     """Mark a report-ready appointment as COMPLETED."""
-    return transition_appointment(appointment, AppointmentStatus.COMPLETED)
+    return transition_appointment(appointment, AppointmentStatus.COMPLETED, actor=actor)

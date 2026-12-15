@@ -8,17 +8,18 @@ DEBUG = False
 
 _base_hosts = env.list("ALLOWED_HOSTS", default=[])
 _railway_domain = env("RAILWAY_PUBLIC_DOMAIN", default="")
-if _railway_domain and _railway_domain not in _base_hosts:
-    _base_hosts.append(_railway_domain)
-if "healthcheck.railway.app" not in _base_hosts:
-    _base_hosts.append("healthcheck.railway.app")
+_render_domain = env("RENDER_EXTERNAL_HOSTNAME", default="")
+for _platform_host in (_railway_domain, _render_domain, "healthcheck.railway.app"):
+    if _platform_host and _platform_host not in _base_hosts:
+        _base_hosts.append(_platform_host)
 ALLOWED_HOSTS = _base_hosts
 
 _csrf_origins = env.list("CSRF_TRUSTED_ORIGINS", default=[])
-if _railway_domain:
-    _origin = f"https://{_railway_domain}"
-    if _origin not in _csrf_origins:
-        _csrf_origins.append(_origin)
+for _platform_host in (_railway_domain, _render_domain):
+    if _platform_host:
+        _origin = f"https://{_platform_host}"
+        if _origin not in _csrf_origins:
+            _csrf_origins.append(_origin)
 CSRF_TRUSTED_ORIGINS = _csrf_origins
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

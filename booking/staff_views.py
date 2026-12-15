@@ -1,4 +1,4 @@
-"""Thin staff console views for daily queue, rescheduling, and sample transitions."""
+"""Thin staff console views for daily queue, QR lookup, dispatch, and transitions."""
 
 from datetime import date
 from urllib.parse import urlsplit
@@ -12,7 +12,10 @@ from django.views import View
 from django.views.generic import FormView, TemplateView
 
 from booking.forms import RescheduleSlotForm
-from booking.selectors import get_appointment_by_pk_or_404, list_staff_appointments
+from booking.selectors import (
+    get_appointment_by_pk_or_404,
+    list_staff_appointments,
+)
 from booking.services import (
     collect_sample,
     complete_appointment,
@@ -34,6 +37,18 @@ def _parse_filter_date(raw_date: str | None) -> date | None:
         return date.fromisoformat(raw_date)
     except ValueError:
         return None
+
+
+def _staff_redirect_target(request) -> str:
+    """Return safe staff queue, tracking page, or payment referer preserving filters."""
+    queue_path = reverse("staff:queue")
+    allowed_paths = {queue_path, reverse("dashboard:payments")}
+    referer = request.META.get("HTTP_REFERER", "")
+    if referer and url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()}):
+        ref_path = urlsplit(referer).path
+        if ref_path in allowed_paths or ref_path.startswith("/booking/track/"):
+            return referer
+    return queue_path
 
 
 class StaffQueueView(RoleRequiredMixin, TemplateView):
@@ -71,20 +86,6 @@ class StaffQueueView(RoleRequiredMixin, TemplateView):
         return context
 
 
-def _staff_redirect_target(request) -> str:
-    """Return safe staff queue or admin payment referer preserving active filters."""
-    queue_path = reverse("staff:queue")
-    allowed_paths = {queue_path, reverse("dashboard:payments")}
-    referer = request.META.get("HTTP_REFERER", "")
-    if (
-        referer
-        and url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()})
-        and urlsplit(referer).path in allowed_paths
-    ):
-        return referer
-    return queue_path
-
-
 class _BaseStaffTransitionView(RoleRequiredMixin, View):
     """Shared base POST handler executing a single booking transition helper."""
 
@@ -97,7 +98,7 @@ class _BaseStaffTransitionView(RoleRequiredMixin, View):
         """Run the configured transition service on appointment pk."""
         appointment = get_appointment_by_pk_or_404(pk)
         try:
-            self.__class__.transition_fn(appointment)
+            self.__class__.transition_fn(appointment, actor=request.user)
             messages.success(request, self.success_message)
         except AppError as exc:
             messages.error(request, str(exc))
@@ -170,7 +171,11 @@ class StaffRescheduleView(RoleRequiredMixin, FormView):
     def form_valid(self, form):
         """Reschedule via service layer checking new slot capacity."""
         try:
-            reschedule_appointment(self.appointment, form.cleaned_data["slot"].pk)
+            reschedule_appointment(
+                self.appointment,
+                form.cleaned_data["slot"].pk,
+                actor=self.request.user,
+            )
             messages.success(self.request, "Appointment rescheduled.")
             return redirect("staff:queue")
         except AppError as exc:

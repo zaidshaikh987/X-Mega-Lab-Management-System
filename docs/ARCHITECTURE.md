@@ -25,12 +25,12 @@ Dependency direction is one-way: views → services/selectors → models. No cyc
 | accounts | User, Patient, LabStaff, auth, profiles | 2.1, 3.1 |
 | catalog | Test, TestPackage, browse, search | 2.3, 3.2 |
 | scheduling | TimeSlot, capacity | 3.3 |
-| booking | Cart, Appointment, AppointmentItem, transitions | 3.3, 4 |
-| payments | Payment, demo gateway, receipts | 3.4 |
-| reports | Report upload, secure download | 3.5 |
-| notifications | Email templates, dispatch | 3.6 |
+| booking | Cart, Appointment, AppointmentItem, SampleTrackingEvent, QR & home dispatch | 3.3, 4 |
+| payments | Payment, sandbox gateway methods, transaction history, PDF receipts | 3.4 |
+| reports | Report upload, structured parameters, reference ranges, A4 PDF reports | 3.5 |
+| notifications | Email & SMS templates, reminders (`send_reminders`), audit log | 3.6 |
 | feedback | Ratings, comments | 2.1 |
-| dashboard | Admin summaries | 3.7 |
+| dashboard | Daily/monthly analytics, booking trends, revenue CSV, user management | 3.7 |
 
 ## 3. Invariant register
 

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Receipt for Appointment #{{ appointment.pk }} — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 42rem;">
+<div class="card lab-card p-4 mx-auto" style="max-width: 44rem;">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
       <p class="small text-muted mb-1">CityLab Diagnostics — Official Receipt</p>
@@ -15,15 +15,21 @@
   <dl class="row mb-3">
     <dt class="col-sm-4">Patient</dt>
     <dd class="col-sm-8">{{ appointment.patient.full_name }}</dd>
+    <dt class="col-sm-4">Sample code</dt>
+    <dd class="col-sm-8 tabular-nums">{{ appointment.sample_code }}</dd>
     <dt class="col-sm-4">Appointment slot</dt>
     <dd class="col-sm-8">{{ appointment.slot.slot_date|date:"j M Y" }}, {{ appointment.slot.start_time|time:"g:i" }}–{{ appointment.slot.end_time|time:"g:i A" }}</dd>
     <dt class="col-sm-4">Collection mode</dt>
     <dd class="col-sm-8">{{ appointment.get_collection_type_display }}</dd>
     {% if payment %}
     <dt class="col-sm-4">Payment mode</dt>
-    <dd class="col-sm-8">{{ payment.get_mode_display }}</dd>
-    <dt class="col-sm-4">Reference</dt>
-    <dd class="col-sm-8 text-monospace small">{{ payment.idempotency_key }}</dd>
+    <dd class="col-sm-8">{{ payment.get_mode_display }} ({{ payment.get_gateway_method_display }})</dd>
+    <dt class="col-sm-4">Transaction ID</dt>
+    <dd class="col-sm-8 text-monospace small">{{ payment.transaction_ref|default:payment.idempotency_key }}</dd>
+    {% if payment.gateway_note %}
+    <dt class="col-sm-4">Payment note</dt>
+    <dd class="col-sm-8 small">{{ payment.gateway_note }}</dd>
+    {% endif %}
     {% if payment.paid_at %}
     <dt class="col-sm-4">Paid at</dt>
     <dd class="col-sm-8">{{ payment.paid_at|date:"j M Y, g:i A" }}</dd>
@@ -46,8 +52,12 @@
   </ul>
 
   <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'payments:receipt_pdf' appointment.pk %}" class="btn btn-success">Download PDF receipt</a>
     <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print receipt</button>
     <a href="{% url 'booking:detail' appointment.pk %}" class="btn btn-primary">View appointment</a>
+    {% if user.role == "PATIENT" %}
+    <a href="{% url 'payments:history' %}" class="btn btn-outline-primary">Payment history</a>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

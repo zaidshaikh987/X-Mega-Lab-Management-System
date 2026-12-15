@@ -26,13 +26,13 @@ Designed around strict separation of concerns (`views -> services / selectors ->
 
 | Role | Core Capabilities |
 |---|---|
-| **Patient** (`PATIENT`) | Register and manage profile; search/filter diagnostic tests and health packages; inspect sample type, fasting rules, preparation notes, and report turnaround time; book appointments via a persistent 4-step session wizard (`Lab visit` or `Home collection` with address); pay via demo online mode or `Pay at lab`; view receipts and appointment history; cancel eligible visits; download reports securely; submit 1–5 star feedback. |
-| **Lab Staff** (`STAFF`) | View daily appointment queue (defaulting to today, newest first, with `?all=1`, date, and status filters); confirm bookings; reschedule active appointments with live capacity checks; settle `Pay at lab` payments; progress sample states (`Booked -> Confirmed -> Sample collected -> Processing`); upload or replace validated report files (automatically marking appointments `Report ready`). |
-| **Administrator** (`ADMIN`) | Full catalog CRUD for diagnostic tests and bundled packages (`ProtectedError`-safe deletion); time-slot management with `max_bookings` caps; KPI dashboard (`/dashboard/`) with date-scoped booking counts, `PAID`-only revenue totals, top-10 tests, and rating-filtered feedback; in-app patient & lab staff account creation/activation (`/dashboard/patients/`, `/dashboard/staff/`); filterable payment records (`/dashboard/payments/`); superuser access across all guards. |
+| **Patient** (`PATIENT`) | Register and manage profile; search/filter diagnostic tests and health packages (including package-contained tests); inspect sample type, fasting rules, preparation notes, and report turnaround time; book appointments via a persistent 4-step session wizard (`Lab visit` or `Home collection` with address); pay via interactive sandbox gateway (`UPI`, `Card`, `NetBanking`, `Wallet`) or `Pay at lab`; view payment history and download PDF receipts; track sample lifecycle stages, home-collection phlebotomist ETA, and QR codes; download signed or structured PDF reports; inspect Email/SMS alert history; submit 1–5 star feedback. |
+| **Lab Staff** (`STAFF`) | View daily appointment queue (defaulting to today, newest first, with `?all=1`, date, and status filters); scan/lookup samples by QR token or sample code (`CLB-...`); assign phlebotomist and estimated arrival time for home visits; confirm or reschedule appointments with live capacity checks; settle `Pay at lab` payments; progress sample states (`Booked -> Confirmed -> Sample collected -> Processing -> Completed`); upload report files or enter structured test results + reference ranges (auto-generating A4 PDF reports); dispatch 24-hour visit reminders. |
+| **Administrator** (`ADMIN`) | Full catalog CRUD for diagnostic tests and bundled packages (`ProtectedError`-safe deletion); time-slot management with `max_bookings` caps; KPI & analytics dashboard (`/dashboard/`) with daily/monthly bookings, package-inclusive top-10 tests, popular packages, 14-day & 6-month trend breakdowns, revenue CSV export (`/dashboard/export/revenue.csv`), and rating-filtered feedback; patient & lab staff account management (`/dashboard/patients/`, `/dashboard/staff/`); filterable payment records (`/dashboard/payments/`); superuser access across all guards. |
 
 ### Deliberate Scope Exclusions
 
-Per the Software Requirement Specification (SRS §10–§11), this application serves a **single diagnostic laboratory** and intentionally excludes SMS/WhatsApp notifications, mobile apps, multi-branch support, clinical result interpretation or diagnosis, laboratory analyzer hardware integration, live merchant payment gateways, live chat, discount coupons, and insurance billing.
+Per the Software Requirement Specification (SRS §10–§11), this application serves a **single diagnostic laboratory** and intentionally excludes automated medical diagnosis or result interpretation, direct analyzer hardware integration, live merchant payment settlement, multi-branch support, patient-staff chat, discount coupons, and insurance billing. SMS transport defaults to a safe sandbox log unless an external webhook (`SMS_WEBHOOK_URL`) is configured by the operator.
 
 ---
 
@@ -203,15 +203,15 @@ flowchart LR
 | `accounts/` | `/accounts/` | `register`, `login`, `logout`, `profile`, `patient_edit`, `history` | Custom `User` + `Patient`/`LabStaff` profiles, role-aware login routing & throttling, history |
 | `catalog/` | `/catalog/` | `list`, `test_detail`, `package_detail`, `manage`, `test_create`/`update`/`delete`, `package_create`/`update`/`delete` | Diagnostic tests & packages catalog, search/filter, admin CRUD |
 | `scheduling/` | `/scheduling/` | `manage`, `slot_create`, `slot_update`, `slot_delete` | Appointment time-slot creation and booking limit configuration |
-| `booking/` | `/booking/` | `step1`, `cart_add`, `step2`, `step3`, `detail`, `cancel` | 4-step wizard steps 1–3, session cart, atomic booking, patient cancellation |
-| `booking/` (staff) | `/staff/` | `queue`, `confirm`, `collect_sample`, `start_processing`, `complete`, `reschedule`, `settle_payment` | Staff daily appointment queue, state progression, slot rescheduling, cash desk settlement |
-| `payments/` | `/payments/` | `checkout`, `receipt` | Step 4 demo online payment / pay-at-lab checkout and printable receipt |
-| `reports/` | `/reports/` | `upload`, `download` | Staff report upload (`PROCESSING -> REPORT_READY`) and authorized view/download |
-| `notifications/` | — | — | Email templates (`appointment_booked`, `appointment_rescheduled`, `status_changed`, `report_ready`) & audit records |
+| `booking/` | `/booking/` | `step1`, `cart_add`, `step2`, `step3`, `track`, `detail`, `cancel` | 4-step wizard, session cart, QR sample tracking (`sample_code` / `tracking_token`), lifecycle audit log |
+| `booking/` (staff) | `/staff/` | `queue`, `scan`, `confirm`, `collect_sample`, `start_processing`, `complete`, `reschedule`, `assign_home_collection`, `settle_payment` | Staff daily queue, QR lookup, phlebotomist/ETA dispatch, state transitions, desk settlement |
+| `payments/` | `/payments/` | `history`, `checkout`, `receipt`, `receipt_pdf` | Interactive sandbox gateway (`UPI`/`Card`/`NetBanking`/`Wallet`), patient transaction history, PDF receipts |
+| `reports/` | `/reports/` | `upload`, `download`, `structured_pdf` | Structured test results & reference ranges, auto-generated `fpdf2` A4 PDF reports, secure downloads |
+| `notifications/` | `/notifications/` | `list`, `send_reminders` | Email & SMS (`SMS_BACKEND`) delivery, 24h automated reminders (`send_reminders`), user alert center |
 | `feedback/` | `/feedback/` | `create` | Patient post-report feedback ratings (1–5) & comments |
-| `dashboard/` | `/dashboard/` | `index`, `patients`, `toggle_patient_active`, `staff`, `staff_create`, `toggle_staff_active`, `payments` | Admin KPI summary, patient & lab staff management, and filterable payment records |
+| `dashboard/` | `/dashboard/` | `index`, `revenue_export`, `patients`, `toggle_patient_active`, `staff`, `staff_create`, `toggle_staff_active`, `payments` | Daily/monthly analytics, 14-day & 6-month trends, CSV export, patient & staff onboarding, payments |
 
-*(All **47** non-admin named URLs are mapped and continuously asserted by `test_security_matrix_covers_every_named_url` in [tests/test_security.py](tests/test_security.py).)*
+*(All **56** non-admin named URLs are mapped and continuously asserted by `test_security_matrix_covers_every_named_url` in [tests/test_security.py](tests/test_security.py).)*
 
 ---
 
@@ -242,12 +242,12 @@ flowchart LR
 ├── accounts/                       # models, managers, forms, selectors, services, views, urls, tests/
 ├── catalog/                        # models, forms, selectors, services, views, urls, tests/
 ├── scheduling/                     # models, forms, selectors, services, views, urls, tests/
-├── booking/                        # cart, models, forms, selectors, services, validators, views, staff_views, urls, staff_urls, tests/
-├── payments/                       # models, forms, services, views, urls, tests/
-├── reports/                        # models, forms, services, validators, views, urls, tests/
-├── notifications/                  # models, services, signals, templates/mail/*.txt, tests/
+├── booking/                        # cart, models, forms, selectors, services, tracking, tracking_views, validators, views, staff_views, urls, staff_urls, tests/
+├── payments/                       # models, forms, selectors, services, pdf, views, urls, tests/
+├── reports/                        # models, forms, services, pdf, validators, views, urls, tests/
+├── notifications/                  # models, selectors, services, signals, sms, management/commands/, templates/mail/*.txt, views, urls, tests/
 ├── feedback/                       # models, forms, services, views, urls, tests/
-├── dashboard/                      # selectors, views, urls, tests/
+├── dashboard/                      # selectors, analytics, views, urls, tests/
 ├── static/
 │   ├── css/app.css                 # Palette variables, 44px touch targets, tabular-nums, reduced-motion, skeletons
 │   └── js/
@@ -312,8 +312,8 @@ flowchart LR
 
    ```sql
    CREATE DATABASE lab_appointments CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   CREATE USER 'lab'@'127.0.0.1' IDENTIFIED BY 'lab';
-   GRANT ALL PRIVILEGES ON lab_appointments.* TO 'lab'@'127.0.0.1';
+   CREATE USER 'lab_app_user'@'127.0.0.1' IDENTIFIED BY '<STRONG_DB_PASSWORD>';
+   GRANT ALL PRIVILEGES ON lab_appointments.* TO 'lab_app_user'@'127.0.0.1';
    FLUSH PRIVILEGES;
    ```
 
@@ -335,27 +335,29 @@ flowchart LR
 
    Visit `http://127.0.0.1:8000/`.
 
-### Production Deployment Notes
+### Production & Cloud Deployment (Railway / Render)
 
-Use `DJANGO_SETTINGS_MODULE=config.settings.prod` with real credentials in environment variables, `requirements/prod.txt` (`gunicorn==23.0.0` on Linux/POSIX), `python manage.py collectstatic --noinput`, and `python manage.py check --deploy` with zero silenced production warnings.
+`Dockerfile` and `config/settings/prod.py` support Railway (`RAILWAY_PUBLIC_DOMAIN`, `MYSQL*`), Render (`RENDER_EXTERNAL_HOSTNAME`), MySQL 8.0 (`DB_*` or `MYSQL*`), WhiteNoise static serving, and the `/health/` readiness endpoint. Use `DJANGO_SETTINGS_MODULE=config.settings.prod` with real credentials supplied solely through environment variables, run `python manage.py collectstatic --noinput`, and schedule `python manage.py send_reminders --hours 24` cleanly as a cron/worker command.
 
 ---
 
-## 9. Demo Accounts & Seeding
+## 9. Catalog Seeding & Account Provisioning
 
-`python manage.py seed_demo` is **atomic and idempotent** (safe to run repeatedly). It provisions:
+`python manage.py seed_demo` is **atomic and idempotent** (safe to run repeatedly). It provisions baseline sample structure without committing static credentials into the repository:
 
 - **1 Admin**, **3 Lab Staff**, **5 Patients**
 - **12 Diagnostic Tests**, **3 Bundled Health Packages**
 - **14 Days of Time Slots** (4 windows/day: `08:00–08:30`, `09:00–09:30`, `10:30–11:00`, `15:00–15:30`, capacity `4` each)
 
-All demo accounts use password **`LabDemo9Password`**:
+No static passwords are stored in source control or documentation. Provide an initial password securely at runtime via environment variable or CLI flag:
 
-| Role | Email / Username | Mobile / Notes |
-|---|---|---|
-| Admin | `admin@citylab.test` | `9000000001` |
-| Lab Staff | `staff1@citylab.test`, `staff2@citylab.test`, `staff3@citylab.test` | Senior Phlebotomist, Lab Technician, Front Desk Coordinator |
-| Patients | `patient1@citylab.test` – `patient5@citylab.test` | Pre-filled `Patient` profiles & addresses |
+```bash
+SEED_DEMO_PASSWORD="<your-strong-local-password>" python manage.py seed_demo
+# or omit env/flag to generate a random per-run password locally:
+python manage.py seed_demo --show-credentials
+```
+
+In deployed environments, provision accounts via `python manage.py createsuperuser` and manage staff/patient onboarding directly inside `/dashboard/staff/` and `/accounts/register/`.
 
 ---
 
@@ -383,15 +385,15 @@ On Windows PowerShell (without `make`):
 
 ### Verified Code & Test Baseline (SQLite dev DB)
 
-- **Ruff & Black**: `All checks passed!` / `131 files would be left unchanged.`
-- **Automated Test Suite (`pytest`)**: **`152 passed, 12 warnings`** (0 failed, 0 skipped; ran on `config.settings.dev` SQLite fallback), including:
-  - Unit & invariant suites per app (`T-3.1`–`T-3.7`, negative permissions, file validators, SMTP outage isolation, login throttle, threaded slot race)
+- **Ruff & Black**: `All checks passed!` / `147 files would be left unchanged.`
+- **Automated Test Suite (`pytest`)**: **`173 passed, 14 warnings`** (0 failed, 0 skipped; ran on `config.settings.dev` SQLite fallback), including:
+  - Unit & invariant suites per app (`T-3.1`–`T-3.7`, QR tracking & lifecycle events, home phlebotomist ETA dispatch, structured results & `fpdf2` PDF reports/receipts, SMS/reminder idempotency, gateway channels & patient history, package-inclusive analytics & CSV export, login throttle, threaded slot race)
   - Full E2E chain (`T-4` in [tests/test_e2e.py](tests/test_e2e.py))
-  - 47-route anonymous/wrong-role/owner permission sweep, CSRF rejection, password log hygiene, `/media/` block, XSS/SQLi input checks, and `no-store` cache headers (`T-7` in [tests/test_security.py](tests/test_security.py))
+  - 56-route anonymous/wrong-role/owner permission sweep, CSRF rejection, password log hygiene, `/media/` block, XSS/SQLi input checks, and `no-store` cache headers (`T-7` in [tests/test_security.py](tests/test_security.py))
   - Zero-emoji, a11y landmarks, 44px touch targets, and `DEBUG=False` error page checks ([tests/test_ux_audit.py](tests/test_ux_audit.py))
 - **Coverage**:
-  - **Overall**: **`97.24%`** (`2,259` statements, `278` branches; gate `>= 80%`)
-  - **Strict layer (`services.py`, `selectors.py`, `validators.py`)**: **`96.8%`** (`725` statements, `132` branches; gate `>= 90%`)
+  - **Overall**: **`96.97%`** (`3,041` statements, `422` branches; gate `>= 80%`)
+  - **Strict layer (`services.py`, `selectors.py`, `validators.py`)**: **`96.3%`** (`895` statements, `184` branches; gate `>= 90%`)
 - **Live Browser & Manual Verification Notes**:
   - Verified on `http://127.0.0.1:8000/` across anonymous routes, patient booking wizard, staff console workflows, adversarial checks, admin dashboard KPIs, and `375x812` mobile viewport targets.
   - **Environment Checks Still Required Before Production Cutover**:

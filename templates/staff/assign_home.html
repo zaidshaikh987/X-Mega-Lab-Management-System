@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Assign home collection — CityLab Diagnostics{% endblock %}
+{% block content %}
+<div class="card lab-card p-4 mx-auto" style="max-width: 36rem;">
+  <h1 class="h3 fw-bold mb-1">Assign phlebotomist &amp; ETA</h1>
+  <p class="text-muted mb-3">
+    Sample {{ appointment.sample_code }} · {{ appointment.patient.full_name }} · {{ appointment.address }}
+  </p>
+  <form method="post" data-validate-blur novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      {% include "partials/_form_field.html" with field=field %}
+    {% endfor %}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Save assignment</button>
+      <a href="{% url 'booking:track' appointment.tracking_token %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+Hello {{ appointment.patient.full_name }},
+
+This is a reminder for your upcoming appointment #{{ appointment.pk }} at CityLab Diagnostics.
+
+Sample ID: {{ appointment.sample_code }}
+Date: {{ appointment.slot.slot_date|date:"Y-m-d" }} ({{ appointment.slot.display_label }})
+Collection mode: {{ appointment.get_collection_type_display }}
+{% if appointment.assigned_staff %}Assigned phlebotomist: {{ appointment.assigned_staff.designation }} ({{ appointment.assigned_staff.user.mobile }}){% endif %}
+{% if appointment.estimated_arrival %}Estimated arrival: {{ appointment.estimated_arrival|date:"j M Y, g:i A" }}{% endif %}
+
+Please follow any fasting instructions noted on your selected tests.

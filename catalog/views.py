@@ -77,12 +77,13 @@ class CatalogListView(TemplateView):
         context.update(
             {
                 "tests": list_tests(query, category, sample_type, include_inactive),
-                "packages": list_packages(query, include_inactive),
+                "packages": list_packages(query, category, sample_type, include_inactive),
                 "categories": list_categories(),
                 "sample_types": list_sample_types(),
                 "query": query,
                 "selected_category": category,
                 "selected_sample_type": sample_type,
+                "has_filters": bool(query or category or sample_type),
             }
         )
         return context

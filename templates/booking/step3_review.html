@@ -7,13 +7,13 @@
   <div class="p-3 rounded bg-light border mb-3">
     {% if is_home %}
     <p class="mb-1 fw-semibold">
-      Home collection — {{ slot.slot_date|date:"j M" }}, {{ slot.start_time|time:"g:i" }}–{{ slot.end_time|time:"g:i A" }}.
+      Home collection — {{ slot.slot_date|date:"j M Y" }}, {{ slot.start_time|time:"g:i" }}–{{ slot.end_time|time:"g:i A" }}.
     </p>
     <p class="mb-1 small text-muted">Our phlebotomist calls 30 min before arrival.</p>
     <p class="mb-0 small"><strong>Address:</strong> {{ cart.address }}</p>
     {% else %}
     <p class="mb-0 fw-semibold">
-      Lab visit — {{ slot.slot_date|date:"j M" }}, {{ slot.start_time|time:"g:i" }}–{{ slot.end_time|time:"g:i A" }}.
+      Lab visit — {{ slot.slot_date|date:"j M Y" }}, {{ slot.start_time|time:"g:i" }}–{{ slot.end_time|time:"g:i A" }}.
     </p>
     {% endif %}
   </div>

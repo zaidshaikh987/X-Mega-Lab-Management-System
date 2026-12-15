@@ -26,14 +26,29 @@ def list_tests(
     return qs
 
 
-def list_packages(query: str = "", include_inactive: bool = False) -> QuerySet[TestPackage]:
+def list_packages(
+    query: str = "",
+    category: str = "",
+    sample_type: str = "",
+    include_inactive: bool = False,
+) -> QuerySet[TestPackage]:
     """Return filtered health packages with included tests prefetched."""
     qs = TestPackage.objects.prefetch_related("tests")
     if not include_inactive:
         qs = qs.filter(is_active=True)
     if query:
-        qs = qs.filter(name__icontains=query.strip())
-    return qs
+        term = query.strip()
+        qs = qs.filter(
+            Q(name__icontains=term)
+            | Q(description__icontains=term)
+            | Q(tests__name__icontains=term)
+            | Q(tests__category__icontains=term)
+        )
+    if category:
+        qs = qs.filter(tests__category=category.strip())
+    if sample_type:
+        qs = qs.filter(tests__sample_type=sample_type.strip())
+    return qs.distinct()
 
 
 def list_categories() -> list[str]:

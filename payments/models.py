@@ -1,9 +1,9 @@
-"""Payment models tracking appointment billing, idempotency, and refunds."""
+"""Payment models tracking appointment billing, gateway channel, idempotency, and refunds."""
 
 from django.db import models
 
 from booking.models import Appointment
-from core.choices import PaymentMode, PaymentStatus
+from core.choices import GatewayMethod, PaymentMode, PaymentStatus
 from core.utils import format_currency
 
 
@@ -17,6 +17,13 @@ class Payment(models.Model):
     )
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     mode = models.CharField(max_length=20, choices=PaymentMode.choices)
+    gateway_method = models.CharField(
+        max_length=20,
+        choices=GatewayMethod.choices,
+        default=GatewayMethod.CASH,
+    )
+    gateway_note = models.CharField(max_length=120, blank=True, default="")
+    transaction_ref = models.CharField(max_length=40, unique=True, null=True, blank=True)
     status = models.CharField(
         max_length=20,
         choices=PaymentStatus.choices,
