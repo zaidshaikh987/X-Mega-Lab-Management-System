@@ -8,14 +8,19 @@ from django.views import View
 from django.views.generic import FormView, TemplateView
 
 from accounts.selectors import get_patient_for_user
-from booking.cart import clear_cart, load_cart, save_cart
+from booking.cart import clear_cart, load_cart, save_cart, serialize_cart_items
 from booking.forms import CartItemSelectionForm, SlotCollectionForm
 from booking.selectors import (
     get_appointment_for_actor,
     resolve_cart_catalog_summary,
 )
 from booking.services import BookingPayload, book_appointment, cancel_appointment
-from booking.tracking import build_appointment_qr_svg, build_lifecycle_steps, build_tracking_url
+from booking.tracking import (
+    build_appointment_qr_svg,
+    build_lifecycle_steps,
+    build_parameter_displays,
+    build_tracking_url,
+)
 from core.choices import CollectionType, Role
 from core.exceptions import AppError
 from core.mixins import RoleRequiredMixin
@@ -84,12 +89,15 @@ class BookingAddItemView(RoleRequiredMixin, View):
         in_cart = test_state if test_state is not None else bool(pkg_state)
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             tests, packages, total = resolve_cart_catalog_summary(cart.test_ids, cart.package_ids)
+            items, max_fasting = serialize_cart_items(tests, packages)
             return JsonResponse(
                 {
                     "ok": True,
                     "in_cart": in_cart,
-                    "cart_count": len(tests) + len(packages),
+                    "cart_count": len(items),
                     "cart_total": format_currency(total),
+                    "cart_items": items,
+                    "cart_max_fasting": max_fasting,
                     "step1_url": reverse("booking:step1"),
                 }
             )
@@ -216,6 +224,9 @@ class AppointmentDetailView(RoleRequiredMixin, TemplateView):
                 "tracking_url": build_tracking_url(appointment, self.request),
                 "lifecycle_steps": build_lifecycle_steps(appointment),
                 "tracking_events": appointment.events.all(),
+                "structured_parameters": build_parameter_displays(
+                    getattr(appointment, "report", None)
+                ),
             }
         )
         return context

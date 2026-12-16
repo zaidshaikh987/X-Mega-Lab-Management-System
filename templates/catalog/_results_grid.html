@@ -9,7 +9,7 @@
 <div class="row g-3 mb-4">
   {% for test in tests %}
   <div class="col-12 col-md-6 col-lg-4">
-    <div class="card lab-card h-100 p-3 d-flex flex-column justify-content-between">
+    <div class="card lab-card lab-card-interactive h-100 p-3 d-flex flex-column justify-content-between">
       <div>
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
           <h3 class="h5 fw-semibold mb-0">
@@ -29,7 +29,7 @@
         <span class="price-value fw-bold">{{ test.formatted_price }}</span>
         <div class="d-flex gap-2">
           {% if user.is_authenticated and user.role == "PATIENT" %}
-          <form method="post" action="{% url 'booking:cart_add' %}" data-cart-form>
+          <form method="post" action="{% url 'booking:cart_add' %}" data-cart-form data-item-kind="test" data-item-id="{{ test.pk }}">
             {% csrf_token %}
             <input type="hidden" name="test_id" value="{{ test.pk }}">
             <input type="hidden" name="action" value="toggle">
@@ -40,7 +40,20 @@
             {% endif %}
           </form>
           {% endif %}
-          <a href="{% url 'catalog:test_detail' test.pk %}" class="btn btn-outline-primary btn-sm">Details</a>
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm"
+            data-quick-view
+            data-qv-title="{{ test.name }}"
+            data-qv-subtitle="{{ test.category }} · {{ test.sample_type }} sample"
+            data-qv-fasting="{% if test.fasting_required %}Fasting required{% if test.fasting_hours %} ({{ test.fasting_hours }} hours){% endif %}{% else %}No fasting required{% endif %}"
+            data-qv-report="{{ test.report_time }}"
+            data-qv-notes="{{ test.preparation_notes|default:'Standard diagnostic specimen collection.' }}"
+            data-qv-price="{{ test.formatted_price }}"
+            data-qv-url="{% url 'catalog:test_detail' test.pk %}"
+            data-qv-kind="test"
+            data-qv-id="{{ test.pk }}"
+          >Quick view</button>
         </div>
       </div>
     </div>
@@ -59,7 +72,7 @@
 <div class="row g-3">
   {% for pkg in packages %}
   <div class="col-12 col-md-6">
-    <div class="card lab-card h-100 p-3 d-flex flex-column justify-content-between">
+    <div class="card lab-card lab-card-interactive h-100 p-3 d-flex flex-column justify-content-between">
       <div>
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
           <h3 class="h5 fw-semibold mb-0">
@@ -76,9 +89,7 @@
         {% if pkg.tests.all %}
         <p class="small mb-3">
           <span class="fw-semibold">Includes:</span>
-          {% for included in pkg.tests.all %}
-            {{ included.name }}{% if not forloop.last %}, {% endif %}
-          {% endfor %}
+          {% for included in pkg.tests.all %}{{ included.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
         </p>
         {% endif %}
       </div>
@@ -86,7 +97,7 @@
         <span class="price-value fw-bold">{{ pkg.formatted_price }}</span>
         <div class="d-flex gap-2">
           {% if user.is_authenticated and user.role == "PATIENT" %}
-          <form method="post" action="{% url 'booking:cart_add' %}" data-cart-form>
+          <form method="post" action="{% url 'booking:cart_add' %}" data-cart-form data-item-kind="package" data-item-id="{{ pkg.pk }}">
             {% csrf_token %}
             <input type="hidden" name="package_id" value="{{ pkg.pk }}">
             <input type="hidden" name="action" value="toggle">
@@ -97,7 +108,20 @@
             {% endif %}
           </form>
           {% endif %}
-          <a href="{% url 'catalog:package_detail' pkg.pk %}" class="btn btn-outline-primary btn-sm">View tests</a>
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm"
+            data-quick-view
+            data-qv-title="{{ pkg.name }}"
+            data-qv-subtitle="Health checkup bundle ({{ pkg.tests.count }} tests)"
+            data-qv-fasting="Check individual tests inside this bundle"
+            data-qv-report="Per included panels"
+            data-qv-notes="{% if pkg.tests.all %}Includes: {% for included in pkg.tests.all %}{{ included.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{{ pkg.description }}{% endif %}"
+            data-qv-price="{{ pkg.formatted_price }}"
+            data-qv-url="{% url 'catalog:package_detail' pkg.pk %}"
+            data-qv-kind="package"
+            data-qv-id="{{ pkg.pk }}"
+          >Quick view</button>
         </div>
       </div>
     </div>

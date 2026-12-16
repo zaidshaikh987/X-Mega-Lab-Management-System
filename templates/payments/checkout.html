@@ -3,7 +3,7 @@
 {% block title %}Step 4: Payment — CityLab Diagnostics{% endblock %}
 {% block content %}
 {% include "booking/_stepper.html" with current_step=4 %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 38rem;">
+<div class="card lab-card p-4 mx-auto" style="max-width: 40rem;">
   <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
     <h1 class="h3 fw-bold mb-0">Complete your payment</h1>
     <span class="badge text-bg-light border">Demo Gateway</span>
@@ -13,15 +13,55 @@
     <span class="fw-semibold">Amount due</span>
     <span class="price-value fs-4 fw-bold text-teal">{{ appointment.formatted_total }}</span>
   </div>
+
+  <div id="checkout-tile-selector" class="d-none mb-3">
+    <p class="form-label fw-semibold mb-2">Choose payment option</p>
+    <div class="row g-2">
+      <div class="col-6 col-sm-4">
+        <button type="button" class="lab-pay-tile w-100 p-2" data-pay-tile data-pay-mode="ONLINE_DEMO" data-pay-method="UPI">
+          <div class="fw-semibold small">UPI / QR App</div>
+          <div class="text-muted" style="font-size: 0.78rem;">Instant demo pay</div>
+        </button>
+      </div>
+      <div class="col-6 col-sm-4">
+        <button type="button" class="lab-pay-tile w-100 p-2" data-pay-tile data-pay-mode="ONLINE_DEMO" data-pay-method="CARD">
+          <div class="fw-semibold small">Card</div>
+          <div class="text-muted" style="font-size: 0.78rem;">Debit / Credit</div>
+        </button>
+      </div>
+      <div class="col-6 col-sm-4">
+        <button type="button" class="lab-pay-tile w-100 p-2" data-pay-tile data-pay-mode="ONLINE_DEMO" data-pay-method="NETBANKING">
+          <div class="fw-semibold small">NetBanking</div>
+          <div class="text-muted" style="font-size: 0.78rem;">Bank portal</div>
+        </button>
+      </div>
+      <div class="col-6 col-sm-6">
+        <button type="button" class="lab-pay-tile w-100 p-2" data-pay-tile data-pay-mode="ONLINE_DEMO" data-pay-method="WALLET">
+          <div class="fw-semibold small">Digital Wallet</div>
+          <div class="text-muted" style="font-size: 0.78rem;">Supported wallets</div>
+        </button>
+      </div>
+      <div class="col-12 col-sm-6">
+        <button type="button" class="lab-pay-tile w-100 p-2" data-pay-tile data-pay-mode="PAY_AT_LAB" data-pay-method="CASH">
+          <div class="fw-semibold small">Pay at laboratory</div>
+          <div class="text-muted" style="font-size: 0.78rem;">Pay on arrival</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <form method="post" data-single-submit>
     {% csrf_token %}
     {{ form.idempotency_key }}
-    {% include "partials/_form_field.html" with field=form.mode %}
-    <div id="online-gateway-panel" class="p-3 rounded bg-light border mb-3">
-      <p class="small fw-semibold mb-2">Online gateway details (sandbox test mode)</p>
-      {% include "partials/_form_field.html" with field=form.gateway_method %}
-      {% include "partials/_form_field.html" with field=form.gateway_note %}
+    <div id="checkout-raw-controls">
+      {% include "partials/_form_field.html" with field=form.mode %}
+      <div id="online-gateway-panel" class="p-3 rounded bg-light border mb-3">
+        <p class="small fw-semibold mb-2">Online gateway details (sandbox test mode)</p>
+        {% include "partials/_form_field.html" with field=form.gateway_method %}
+        {% include "partials/_form_field.html" with field=form.gateway_note %}
+      </div>
     </div>
+    <div id="checkout-note-container" class="mb-3 d-none"></div>
     <button type="submit" class="btn btn-primary w-100 mt-2">Confirm &amp; pay</button>
   </form>
 </div>

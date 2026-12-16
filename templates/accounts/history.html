@@ -1,26 +1,59 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}My appointments — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 fw-bold mb-0">My appointments</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-0">My appointments</h1>
+    <p class="text-muted small mb-0">Filter by stage, track samples live, and download completed reports.</p>
+  </div>
   <a href="{% url 'booking:step1' %}" class="btn btn-primary btn-sm">Book appointment</a>
 </div>
 
 {% if appointments %}
-<div class="row g-3">
+<div class="card lab-card p-3 mb-3">
+  <div class="row g-2 align-items-center">
+    <div class="col-12 col-md-5">
+      <label class="visually-hidden" for="history-search-input">Search appointments</label>
+      <input id="history-search-input" type="search" class="form-control" placeholder="Filter by sample ID, test, or date...">
+    </div>
+    <div class="col-12 col-md-7 d-flex flex-wrap gap-2 justify-content-md-end align-items-center" id="history-filter-tabs">
+      <button type="button" class="btn btn-outline-secondary btn-sm lab-pill is-active" data-history-tab="all" aria-pressed="true">All</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm lab-pill" data-history-tab="upcoming" aria-pressed="false">Upcoming</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm lab-pill" data-history-tab="ready" aria-pressed="false">Reports ready</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm lab-pill" data-history-tab="cancelled" aria-pressed="false">Cancelled</button>
+      <span id="history-visible-count" class="small text-muted tabular-nums ms-1" aria-live="polite"></span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3" id="history-card-list">
   {% for appointment in appointments %}
-  <div class="col-12">
-    <div class="card lab-card p-3">
+  <div
+    class="col-12"
+    data-history-card
+    data-bucket="{{ appointment.history_bucket }}"
+    data-search="{{ appointment.sample_code|lower }} {{ appointment.slot.slot_date|date:'j M Y'|lower }} {% for it in appointment.items.all %}{{ it.item_name|lower }} {% endfor %}"
+  >
+    <div class="card lab-card lab-card-interactive p-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <div>
-          <a href="{% url 'booking:detail' appointment.pk %}" class="fw-semibold text-decoration-none">Appointment #{{ appointment.pk }}</a>
-          <span class="text-muted ms-2">{{ appointment.slot.slot_date|date:"j M Y" }} · {{ appointment.slot.start_time|time:"g:i" }}–{{ appointment.slot.end_time|time:"g:i A" }}</span>
+          <a href="{% url 'booking:detail' appointment.pk %}" class="fw-bold text-decoration-none">Appointment #{{ appointment.pk }}</a>
+          <span class="badge text-bg-light border tabular-nums ms-2">{{ appointment.sample_code }}</span>
+          <span class="text-muted ms-2 small">{{ appointment.slot.slot_date|date:"j M Y" }} · {{ appointment.slot.start_time|time:"g:i" }}–{{ appointment.slot.end_time|time:"g:i A" }}</span>
         </div>
         {% include "partials/_status_chip.html" with status=appointment.status label=appointment.get_status_display %}
       </div>
+      <p class="small text-muted mb-2">
+        {% for item in appointment.items.all %}{{ item.item_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </p>
+      <div class="lab-progress-mini mb-3" aria-hidden="true">
+        <div class="lab-progress-mini-fill" style="width: {{ appointment.progress_percent }}%;"></div>
+      </div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span class="price-value fw-semibold">{{ appointment.formatted_total }}</span>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'booking:track' appointment.tracking_token %}" class="btn btn-outline-secondary btn-sm">Live tracker</a>
           {% if appointment.report %}
           <a href="{% url 'reports:download' appointment.report.pk %}?inline=1" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm">View report</a>
           <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success btn-sm">Download report</a>
@@ -32,6 +65,9 @@
   </div>
   {% endfor %}
 </div>
+<div id="history-empty-filter" class="card lab-card p-4 text-center d-none mt-3">
+  <p class="mb-0 text-muted">No appointments match this filter.</p>
+</div>
 {% else %}
 <div class="card lab-card p-4 text-center">
   <p class="mb-3">No appointments yet. Browse tests.</p>
@@ -40,4 +76,7 @@
   </div>
 </div>
 {% endif %}
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/patient_ui.js' %}"></script>
 {% endblock %}

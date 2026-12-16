@@ -190,6 +190,7 @@ def test_redirect_authenticated_mixin():
     assert GuestView().dispatch(anon_req).status_code == 200
 
 
+@pytest.mark.django_db
 def test_error_views_and_home(client):
     """Render all custom error pages and home route cleanly."""
     factory = RequestFactory()

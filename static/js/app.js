@@ -74,8 +74,7 @@
   }
 
   function initCopyLinks(root) {
-    var scope = root || document;
-    scope.querySelectorAll("[data-copy-path]").forEach(function (btn) {
+    (root || document).querySelectorAll("[data-copy-path]").forEach(function (btn) {
       if (btn.dataset.boundCopy === "1") {
         return;
       }
@@ -102,41 +101,59 @@
     });
   }
 
-  function initTrackerRefresh() {
-    var btn = document.getElementById("refresh-tracker-btn");
-    var region = document.getElementById("tracker-live-region");
-    var statusEl = document.getElementById("tracker-refresh-status");
-    if (!btn || !region) {
-      return;
-    }
-    btn.addEventListener("click", function () {
-      btn.disabled = true;
-      fetch(window.location.href, { headers: { "X-Requested-With": "XMLHttpRequest" } })
-        .then(function (resp) {
-          if (!resp.ok) {
-            throw new Error("Refresh failed");
-          }
-          return resp.text();
-        })
-        .then(function (html) {
-          var doc = new DOMParser().parseFromString(html, "text/html");
-          var nextRegion = doc.getElementById("tracker-live-region");
-          if (nextRegion) {
-            region.innerHTML = nextRegion.innerHTML;
-            initCopyLinks(region);
-          }
-          if (statusEl) {
-            statusEl.textContent = "Updated at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          }
-        })
-        .catch(function () {
-          window.location.reload();
-        })
-        .finally(function () {
-          btn.disabled = false;
-        });
+  function initPasswordToggles() {
+    document.querySelectorAll('input[type="password"]').forEach(function (input) {
+      if (input.dataset.boundPwToggle === "1" || input.closest(".input-group")) {
+        return;
+      }
+      input.dataset.boundPwToggle = "1";
+      var group = document.createElement("div");
+      group.className = "input-group";
+      input.parentNode.insertBefore(group, input);
+      group.appendChild(input);
+
+      var toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "btn btn-outline-secondary";
+      toggle.textContent = "Show";
+      toggle.setAttribute("aria-label", "Show password");
+      toggle.addEventListener("click", function () {
+        var reveal = input.type === "password";
+        input.type = reveal ? "text" : "password";
+        toggle.textContent = reveal ? "Hide" : "Show";
+        toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+      });
+      group.appendChild(toggle);
     });
   }
+
+  function initRegisterChecklist() {
+    var form = document.getElementById("patient-register-form");
+    var box = document.getElementById("password-rules-live");
+    var pw1 = document.getElementById("id_password1");
+    var pw2 = document.getElementById("id_password2");
+    if (!form || !box || !pw1 || !pw2) {
+      return;
+    }
+    var lenEl = document.getElementById("rule-len");
+    var alphaEl = document.getElementById("rule-alpha");
+    var matchEl = document.getElementById("rule-match");
+
+    function update() {
+      box.classList.remove("d-none");
+      var val1 = pw1.value || "";
+      var val2 = pw2.value || "";
+      if (lenEl) lenEl.classList.toggle("is-met", val1.length >= 8);
+      if (alphaEl) alphaEl.classList.toggle("is-met", /[A-Za-z]/.test(val1));
+      if (matchEl) matchEl.classList.toggle("is-met", Boolean(val1) && val1 === val2);
+    }
+
+    pw1.addEventListener("focus", update);
+    pw1.addEventListener("input", update);
+    pw2.addEventListener("input", update);
+  }
+
+  window.CityLabCopyLinks = initCopyLinks;
 
   document.addEventListener("DOMContentLoaded", function () {
     initToasts();
@@ -144,6 +161,7 @@
     initBlurValidation();
     initFilterSkeletons();
     initCopyLinks(document);
-    initTrackerRefresh();
+    initPasswordToggles();
+    initRegisterChecklist();
   });
 })();

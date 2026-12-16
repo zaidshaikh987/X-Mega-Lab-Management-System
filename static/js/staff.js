@@ -40,14 +40,18 @@
 
     searchInput.addEventListener("input", applyFilter);
     if (chipGroup) {
-      chipGroup.querySelectorAll("[data-quick-filter]").forEach(function (btn) {
+      document.querySelectorAll("#staff-quick-chips [data-quick-filter], #staff-kpi-bar [data-quick-filter]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           activeChip = btn.getAttribute("data-quick-filter") || "ALL";
           chipGroup.querySelectorAll("[data-quick-filter]").forEach(function (other) {
-            var selected = other === btn;
+            var selected = (other.getAttribute("data-quick-filter") || "") === activeChip;
             other.classList.toggle("btn-primary", selected);
             other.classList.toggle("btn-outline-secondary", !selected);
             other.setAttribute("aria-pressed", selected ? "true" : "false");
+          });
+          document.querySelectorAll("#staff-kpi-bar [data-quick-filter]").forEach(function (kpi) {
+            var selected = (kpi.getAttribute("data-quick-filter") || "") === activeChip;
+            kpi.classList.toggle("is-active", selected);
           });
           applyFilter();
         });

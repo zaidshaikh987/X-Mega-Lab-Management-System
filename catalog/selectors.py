@@ -10,6 +10,7 @@ def list_tests(
     query: str = "",
     category: str = "",
     sample_type: str = "",
+    fasting: str = "",
     include_inactive: bool = False,
 ) -> QuerySet[Test]:
     """Return filtered diagnostic tests ordered by name."""
@@ -23,6 +24,8 @@ def list_tests(
         qs = qs.filter(category=category.strip())
     if sample_type:
         qs = qs.filter(sample_type=sample_type.strip())
+    if fasting == "none":
+        qs = qs.filter(fasting_required=False)
     return qs
 
 
@@ -30,6 +33,7 @@ def list_packages(
     query: str = "",
     category: str = "",
     sample_type: str = "",
+    fasting: str = "",
     include_inactive: bool = False,
 ) -> QuerySet[TestPackage]:
     """Return filtered health packages with included tests prefetched."""
@@ -48,6 +52,8 @@ def list_packages(
         qs = qs.filter(tests__category=category.strip())
     if sample_type:
         qs = qs.filter(tests__sample_type=sample_type.strip())
+    if fasting == "none":
+        qs = qs.exclude(tests__fasting_required=True)
     return qs.distinct()
 
 

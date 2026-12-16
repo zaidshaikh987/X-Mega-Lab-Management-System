@@ -27,13 +27,16 @@
       <span class="mx-2 text-muted">·</span>
       <span id="catalog-cart-total" class="price-value fw-bold text-teal">{{ cart_total }}</span>
     </div>
-    <a href="{% url 'booking:step1' %}" class="btn btn-primary btn-sm">Continue to booking</a>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="offcanvas" data-bs-target="#cartDrawerOffcanvas">Review cart</button>
+      <a href="{% url 'booking:step1' %}" class="btn btn-primary btn-sm">Continue to booking</a>
+    </div>
   </div>
 </div>
 {% endif %}
 
-<form method="get" id="catalog-filter-form" class="card lab-card p-3 mb-4" data-skeleton-form data-live-catalog-form>
-  <div class="row g-2 align-items-end">
+<form method="get" id="catalog-filter-form" class="card lab-card p-3 mb-3" data-skeleton-form data-live-catalog-form>
+  <div class="row g-2 align-items-end mb-3">
     <div class="col-12 col-md-5">
       <label class="form-label fw-semibold" for="catalogSearch">Search test or package</label>
       <input id="catalogSearch" type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search by name, package, or category">
@@ -60,6 +63,14 @@
       <button type="submit" class="btn btn-primary w-100">Filter</button>
     </div>
   </div>
+  <input type="hidden" name="fasting" id="fastingFilterInput" value="{{ selected_fasting }}">
+  <div class="d-flex flex-wrap gap-2 align-items-center" id="catalog-filter-chips" aria-label="Quick catalog filters">
+    <button type="button" class="btn btn-outline-secondary btn-sm lab-pill {% if not selected_category and not selected_fasting %}is-active{% endif %}" data-chip-reset>All</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm lab-pill {% if selected_fasting == 'none' %}is-active{% endif %}" data-chip-fasting="none">No fasting</button>
+    {% for cat in categories %}
+    <button type="button" class="btn btn-outline-secondary btn-sm lab-pill {% if cat == selected_category %}is-active{% endif %}" data-chip-category="{{ cat }}">{{ cat }}</button>
+    {% endfor %}
+  </div>
 </form>
 
 {% include "partials/_skeleton_list.html" %}
@@ -67,7 +78,81 @@
 <div id="catalog-results-container" aria-live="polite">
   {% include "catalog/_results_grid.html" %}
 </div>
+
+<div class="modal fade" id="catalogQuickViewModal" tabindex="-1" aria-labelledby="qvTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title h5 fw-bold mb-0" id="qvTitle">Test details</h2>
+          <p class="small text-muted mb-0" id="qvSubtitle"></p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <dl class="row small mb-2">
+          <dt class="col-sm-4">Price</dt>
+          <dd class="col-sm-8 fw-bold price-value text-teal" id="qvPrice"></dd>
+          <dt class="col-sm-4">Fasting</dt>
+          <dd class="col-sm-8" id="qvFasting"></dd>
+          <dt class="col-sm-4">Report time</dt>
+          <dd class="col-sm-8" id="qvReport"></dd>
+        </dl>
+        <p class="small mb-0 p-2 rounded bg-light border" id="qvNotes"></p>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <a id="qvFullLink" href="#" class="btn btn-outline-secondary btn-sm">Open full page</a>
+        {% if user.is_authenticated and user.role == "PATIENT" %}
+        <button type="button" id="qvCartToggleBtn" class="btn btn-primary btn-sm">Add to booking</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if user.is_authenticated and user.role == "PATIENT" %}
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartDrawerOffcanvas" aria-labelledby="cartDrawerLabel">
+  <div class="offcanvas-header border-bottom">
+    <h2 class="offcanvas-title h5 fw-bold mb-0" id="cartDrawerLabel">Your booking cart</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column justify-content-between">
+    <div>
+      <div id="drawer-fasting-banner" class="alert alert-info small py-2 {% if not cart_max_fasting %}d-none{% endif %}">
+        Fasting advisory: up to <span id="drawer-fasting-hours">{{ cart_max_fasting }}</span> hours needed before collection.
+      </div>
+      <ul id="drawer-cart-items" class="list-group list-group-flush mb-3">
+        {% for row in cart_items %}
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="fw-semibold small">{{ row.name }}</div>
+            <div class="price-value small text-teal">{{ row.price }}</div>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline-danger btn-sm"
+            data-drawer-remove
+            data-item-kind="{{ row.kind }}"
+            data-item-id="{{ row.id }}"
+          >Remove</button>
+        </li>
+        {% empty %}
+        <li class="list-group-item px-0 text-muted small">No tests selected yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="border-top pt-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-semibold">Estimated total</span>
+        <span id="drawer-cart-total" class="price-value fs-5 fw-bold text-teal">{{ cart_total|default:"0.00 INR" }}</span>
+      </div>
+      <a href="{% url 'booking:step1' %}" class="btn btn-primary w-100">Continue to booking</a>
+    </div>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 {% block extra_js %}
+<script src="{% static 'js/catalog_drawer.js' %}"></script>
 <script src="{% static 'js/catalog.js' %}"></script>
 {% endblock %}

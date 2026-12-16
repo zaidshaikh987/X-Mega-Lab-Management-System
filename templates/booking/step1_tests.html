@@ -7,16 +7,20 @@
   <h1 class="h3 fw-bold mb-1">Choose your tests or packages</h1>
   <p class="text-muted mb-3">Your selection stays saved while you pick a slot.</p>
 
-  <div class="p-3 rounded bg-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" id="cart-summary-bar" aria-live="polite">
-    <div>
-      {% if cart_count == 0 %}
-      <span id="cart-empty-text">Your cart is empty.</span>
-      <a href="{% url 'catalog:list' %}" class="ms-1">Browse catalog</a>
-      {% else %}
-      <span class="fw-semibold">Selected items: <span id="cart-count" class="tabular-nums">{{ cart_count }}</span></span>
-      {% endif %}
+  <div class="p-3 rounded bg-light border mb-3" id="cart-summary-bar" aria-live="polite">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        {% if cart_count == 0 %}
+        <span id="cart-empty-text">Your cart is empty.</span>
+        <a href="{% url 'catalog:list' %}" class="ms-1">Browse catalog</a>
+        {% else %}
+        <span class="fw-semibold">Selected items: <span id="cart-count" class="tabular-nums">{{ cart_count }}</span></span>
+        {% endif %}
+      </div>
+      <span class="price-value fw-bold text-teal" id="cart-total">{{ cart_total }}</span>
     </div>
-    <span class="price-value fw-bold text-teal" id="cart-total">{{ cart_total }}</span>
+    <div id="wizard-selected-chips" class="d-flex flex-wrap gap-2 mt-2 d-none" aria-label="Selected items"></div>
+    <div id="wizard-fasting-banner" class="alert alert-info small py-2 mt-2 mb-0 d-none"></div>
   </div>
 
   <div class="row g-2 align-items-center mb-3">
@@ -40,7 +44,7 @@
     {% endfor %}
     <p id="wizard-filter-empty" class="small text-muted d-none mb-2">No items match your filter.</p>
     <div class="d-flex flex-wrap gap-2 mt-3">
-      <button type="submit" class="btn btn-primary">Continue to time slot</button>
+      <button type="submit" class="btn btn-primary" id="wizard-step1-continue">Continue to time slot</button>
       <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary">Browse catalog</a>
     </div>
   </form>

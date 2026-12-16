@@ -95,6 +95,29 @@ class Appointment(models.Model):
         """Return display total with currency suffix."""
         return format_currency(self.total_amount)
 
+    @property
+    def progress_percent(self) -> int:
+        """Return lifecycle completion percentage for patient history cards."""
+        scale = {
+            AppointmentStatus.BOOKED: 15,
+            AppointmentStatus.CONFIRMED: 35,
+            AppointmentStatus.SAMPLE_COLLECTED: 55,
+            AppointmentStatus.PROCESSING: 75,
+            AppointmentStatus.REPORT_READY: 92,
+            AppointmentStatus.COMPLETED: 100,
+            AppointmentStatus.CANCELLED: 100,
+        }
+        return scale.get(self.status, 15)
+
+    @property
+    def history_bucket(self) -> str:
+        """Return filter tab category for patient appointment history."""
+        if self.status == AppointmentStatus.CANCELLED:
+            return "cancelled"
+        if self.status in (AppointmentStatus.REPORT_READY, AppointmentStatus.COMPLETED):
+            return "ready"
+        return "upcoming"
+
 
 class AppointmentItem(models.Model):
     """Single snapshotted test or health package attached to an appointment."""

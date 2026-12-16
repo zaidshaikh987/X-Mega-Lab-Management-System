@@ -1,8 +1,10 @@
 """Sample lifecycle timeline, QR payload rendering, and home-collection tracking."""
 
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 
 from django.apps import apps
 from django.db import transaction
@@ -49,6 +51,80 @@ class HomeAssignmentPayload:
     estimated_arrival: datetime | None
     note: str = ""
     actor_user: object | None = None
+
+
+@dataclass(frozen=True)
+class ParameterDisplay:
+    """Structured parameter row enriched with an optional factual range gauge."""
+
+    test_name: str
+    parameter_name: str
+    observed_value: str
+    unit: str
+    reference_range: str
+    has_gauge: bool = False
+    band_start_pct: int = 20
+    band_width_pct: int = 60
+    marker_pct: int = 50
+    interval_note: str = ""
+
+
+def _parse_number(raw: str) -> Decimal | None:
+    """Extract first numeric token from a lab value or range string."""
+    match = re.search(r"-?\d+(?:\.\d+)?", raw or "")
+    if not match:
+        return None
+    try:
+        return Decimal(match.group(0))
+    except InvalidOperation:
+        return None
+
+
+def _build_single_gauge(observed_raw: str, range_raw: str) -> tuple[bool, int, int, int, str]:
+    """Compute factual gauge marker percent against numeric low-high reference bounds."""
+    observed = _parse_number(observed_raw)
+    pair = re.search(r"(-?\d+(?:\.\d+)?)\s*(?:-|to)\s*(-?\d+(?:\.\d+)?)", range_raw or "")
+    if observed is None or not pair:
+        return False, 20, 60, 50, ""
+    low, high = Decimal(pair.group(1)), Decimal(pair.group(2))
+    if high <= low:
+        return False, 20, 60, 50, ""
+    span = high - low
+    if observed < low:
+        delta = min(Decimal("1"), (low - observed) / span)
+        return True, 20, 60, max(4, int(20 - delta * 15)), "Below reference range"
+    if observed > high:
+        delta = min(Decimal("1"), (observed - high) / span)
+        return True, 20, 60, min(96, int(80 + delta * 15)), "Above reference range"
+    pct = 20 + int(((observed - low) / span) * 60)
+    return True, 20, 60, pct, "Within reference range"
+
+
+def build_parameter_displays(report) -> list[ParameterDisplay]:
+    """Format report parameters with factual reference-range visual gauge coordinates."""
+    if report is None:
+        return []
+    output: list[ParameterDisplay] = []
+    for param in report.parameters.all():
+        has_gauge, start_pct, width_pct, marker_pct, note = _build_single_gauge(
+            param.observed_value,
+            param.reference_range,
+        )
+        output.append(
+            ParameterDisplay(
+                test_name=param.test_name,
+                parameter_name=param.parameter_name,
+                observed_value=param.observed_value,
+                unit=param.unit,
+                reference_range=param.reference_range,
+                has_gauge=has_gauge,
+                band_start_pct=start_pct,
+                band_width_pct=width_pct,
+                marker_pct=marker_pct,
+                interval_note=note,
+            )
+        )
+    return output
 
 
 def record_tracking_event(

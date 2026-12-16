@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Track Sample {{ appointment.sample_code }} — CityLab Diagnostics{% endblock %}
 {% block content %}
 <div class="card lab-card p-4 mx-auto" style="max-width: 48rem;">
-  <div id="tracker-live-region">
+  <div id="tracker-live-region" data-terminal-state="{% if appointment.status == 'COMPLETED' or appointment.status == 'CANCELLED' %}1{% else %}0{% endif %}">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
       <div>
         <p class="small text-muted mb-1">QR Sample Tracking</p>
@@ -54,9 +55,13 @@
   </div>
 
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
       <a href="{% url 'booking:detail' appointment.pk %}" class="btn btn-primary">Appointment details</a>
       <button type="button" id="refresh-tracker-btn" class="btn btn-outline-primary">Refresh status</button>
+      <div class="form-check form-switch ms-1 mb-0">
+        <input class="form-check-input" type="checkbox" role="switch" id="tracker-auto-toggle">
+        <label class="form-check-label small" for="tracker-auto-toggle">Auto-refresh (30s)</label>
+      </div>
       {% if appointment.report %}
       <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success">Download lab report</a>
       {% endif %}
@@ -64,4 +69,7 @@
     <span id="tracker-refresh-status" class="small text-muted" aria-live="polite"></span>
   </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/patient_ui.js' %}"></script>
 {% endblock %}

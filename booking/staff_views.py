@@ -23,7 +23,7 @@ from booking.services import (
     reschedule_appointment,
     start_processing,
 )
-from core.choices import AppointmentStatus, Role
+from core.choices import AppointmentStatus, CollectionType, Role
 from core.exceptions import AppError
 from core.mixins import RoleRequiredMixin
 from payments.services import settle_pay_at_lab
@@ -51,6 +51,19 @@ def _staff_redirect_target(request) -> str:
     return queue_path
 
 
+def _summarize_queue_counts(appointments) -> dict[str, int]:
+    """Count loaded queue appointments by stage and collection mode."""
+    rows = list(appointments)
+    return {
+        "total": len(rows),
+        "booked": sum(1 for a in rows if a.status == AppointmentStatus.BOOKED),
+        "confirmed": sum(1 for a in rows if a.status == AppointmentStatus.CONFIRMED),
+        "processing": sum(1 for a in rows if a.status == AppointmentStatus.PROCESSING),
+        "ready": sum(1 for a in rows if a.status == AppointmentStatus.REPORT_READY),
+        "home": sum(1 for a in rows if a.collection_type == CollectionType.HOME_COLLECTION),
+    }
+
+
 class StaffQueueView(RoleRequiredMixin, TemplateView):
     """Daily laboratory appointment queue for staff and admins."""
 
@@ -71,12 +84,11 @@ class StaffQueueView(RoleRequiredMixin, TemplateView):
             selected_date = timezone.localdate()
             raw_date = selected_date.isoformat()
         selected_status = self.request.GET.get("status", "").strip()
+        appointments = list_staff_appointments(slot_date=selected_date, status=selected_status)
         context.update(
             {
-                "appointments": list_staff_appointments(
-                    slot_date=selected_date,
-                    status=selected_status,
-                ),
+                "appointments": appointments,
+                "queue_counts": _summarize_queue_counts(appointments),
                 "selected_date": raw_date,
                 "selected_status": selected_status,
                 "status_choices": AppointmentStatus.choices,

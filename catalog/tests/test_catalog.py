@@ -308,3 +308,47 @@ def test_catalog_xhr_partial_and_patient_cart_state(patient_client, sample_test)
     full_resp = patient_client.get(reverse("catalog:list"))
     assert full_resp.context["cart_count"] == 1
     assert full_resp.context["cart_total"] == sample_test.formatted_price
+
+    fasting_test = TestFactory(
+        name="Fasting Insulin", category="Biochemistry", sample_type="Blood", fasting_required=True
+    )
+    fasting_pkg = TestPackageFactory(name="Fasting Panel")
+    fasting_pkg.tests.add(fasting_test)
+    no_fast_resp = patient_client.get(reverse("catalog:list"), {"fasting": "none"})
+    assert sample_test.name.encode("utf-8") in no_fast_resp.content
+    assert b"Fasting Insulin" not in no_fast_resp.content
+    assert b"Fasting Panel" not in no_fast_resp.content
+
+
+@pytest.mark.django_db
+def test_home_portal_surfaces_featured_catalog_and_patient_next_step(
+    client, patient_client, patient, staff, future_slot, sample_test
+):
+    """Home page highlights active upcoming bookings and ready reports for signed-in patients."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from core.choices import AppointmentStatus
+    from reports.models import Report
+    from tests.factories import AppointmentFactory
+
+    anon_home = client.get(reverse("home"))
+    assert anon_home.status_code == 200
+    assert sample_test.name.encode("utf-8") in anon_home.content
+
+    upcoming = AppointmentFactory(
+        patient=patient, slot=future_slot, status=AppointmentStatus.CONFIRMED
+    )
+    up_home = patient_client.get(reverse("home"))
+    assert up_home.context["next_appointment"] == upcoming
+    assert b"Upcoming visit" in up_home.content
+
+    upcoming.status = AppointmentStatus.REPORT_READY
+    upcoming.save(update_fields=["status"])
+    Report.objects.create(
+        appointment=upcoming,
+        file=SimpleUploadedFile("r.pdf", b"%PDF-1.4 ready", content_type="application/pdf"),
+        uploaded_by=staff.user,
+    )
+    ready_home = patient_client.get(reverse("home"))
+    assert ready_home.context["ready_appointment"] == upcoming
+    assert b"Download lab report" in ready_home.content

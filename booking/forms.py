@@ -21,6 +21,18 @@ class PriceCheckboxSelectMultiple(forms.CheckboxSelectMultiple):
         catalog_item = getattr(value, "instance", None)
         if catalog_item is not None:
             option["attrs"]["data-price"] = str(catalog_item.price)
+            option["attrs"]["data-item-label"] = catalog_item.name
+            if hasattr(catalog_item, "fasting_required"):
+                fasting = (catalog_item.fasting_hours or 8) if catalog_item.fasting_required else 0
+            else:
+                fasting = max(
+                    (
+                        (t.fasting_hours or 8) if t.fasting_required else 0
+                        for t in catalog_item.tests.all()
+                    ),
+                    default=0,
+                )
+            option["attrs"]["data-fasting-hours"] = str(fasting)
             option["attrs"][
                 "data-search"
             ] = f"{catalog_item.name} {getattr(catalog_item, 'category', '')}".lower()
@@ -73,7 +85,9 @@ class CartItemSelectionForm(AccessibleFormMixin, forms.Form):
         label="Individual tests",
     )
     package_ids = forms.ModelMultipleChoiceField(
-        queryset=TestPackage.objects.filter(is_active=True).order_by("name"),
+        queryset=TestPackage.objects.filter(is_active=True)
+        .prefetch_related("tests")
+        .order_by("name"),
         required=False,
         widget=PriceCheckboxSelectMultiple,
         label="Health packages",

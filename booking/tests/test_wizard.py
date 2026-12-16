@@ -222,3 +222,90 @@ def test_ajax_cart_toggle_and_wizard_metadata_attributes(patient_client, future_
     step2_html = patient_client.get(reverse("booking:step2")).content.decode("utf-8")
     assert f'data-slot-date="{future_slot.slot_date.isoformat()}"' in step2_html
     assert 'data-full="0"' in step2_html
+
+
+@pytest.mark.django_db
+def test_patient_ui_helpers_ranges_progress_and_staff_queue_counts(
+    patient_client, staff_client, patient, staff, future_slot
+):
+    """Verify cart fasting payload, history helpers, factual parameter gauges, and staff counts."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from reports.models import Report, ReportParameter
+    from tests.factories import TestFactory
+
+    fasting_test = TestFactory(name="Lipid Fast", fasting_required=True, fasting_hours=12)
+    pkg = TestPackageFactory(name="Lipid Panel")
+    pkg.tests.add(fasting_test)
+
+    ajax_resp = patient_client.post(
+        reverse("booking:cart_add"),
+        {"package_id": pkg.pk, "action": "toggle"},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+    )
+    data = ajax_resp.json()
+    assert data["cart_max_fasting"] == 12
+    assert len(data["cart_items"]) == 1
+
+    appt = AppointmentFactory(
+        patient=patient, slot=future_slot, status=AppointmentStatus.REPORT_READY
+    )
+    assert appt.progress_percent == 92
+    assert appt.history_bucket == "ready"
+
+    cancelled = AppointmentFactory(
+        patient=patient, slot=future_slot, status=AppointmentStatus.CANCELLED
+    )
+    assert cancelled.history_bucket == "cancelled"
+
+    report = Report.objects.create(
+        appointment=appt,
+        file=SimpleUploadedFile("r.pdf", b"%PDF-1.4 ok", content_type="application/pdf"),
+        uploaded_by=staff.user,
+    )
+    ReportParameter.objects.create(
+        report=report,
+        test_name="CBC",
+        parameter_name="Hemoglobin",
+        observed_value="13.8",
+        unit="g/dL",
+        reference_range="12.0 - 15.5",
+        sort_order=0,
+    )
+    ReportParameter.objects.create(
+        report=report,
+        test_name="Lipid",
+        parameter_name="HDL",
+        observed_value="35",
+        unit="mg/dL",
+        reference_range="40 - 60",
+        sort_order=1,
+    )
+    ReportParameter.objects.create(
+        report=report,
+        test_name="Sugar",
+        parameter_name="Glucose",
+        observed_value="145",
+        unit="mg/dL",
+        reference_range="70 - 99",
+        sort_order=2,
+    )
+    ReportParameter.objects.create(
+        report=report,
+        test_name="Urine",
+        parameter_name="Ketones",
+        observed_value="Negative",
+        unit="",
+        reference_range="Negative",
+        sort_order=3,
+    )
+
+    detail_resp = patient_client.get(reverse("booking:detail", kwargs={"pk": appt.pk}))
+    assert detail_resp.status_code == 200
+    assert b"Within reference range" in detail_resp.content
+    assert b"Below reference range" in detail_resp.content
+    assert b"Above reference range" in detail_resp.content
+
+    queue_resp = staff_client.get(reverse("staff:queue"), {"all": "1"})
+    assert queue_resp.context["queue_counts"]["ready"] == 1
+    assert queue_resp.context["queue_counts"]["total"] == 2

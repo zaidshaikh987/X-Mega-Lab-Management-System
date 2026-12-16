@@ -19,6 +19,7 @@ def test_no_emoji_in_templates_css_or_js():
                 assert not EMOJI_PATTERN.search(content), f"Emoji found in {path}"
 
 
+@pytest.mark.django_db
 def test_base_a11y_landmarks_and_mobile_css_rules(client):
     """Verify skip-to-content link, aria-live region, and 44px touch target CSS."""
     home_html = client.get(reverse("home")).content.decode("utf-8")

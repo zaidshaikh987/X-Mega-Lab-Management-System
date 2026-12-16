@@ -1,7 +1,58 @@
+.lab-pill {
+  border-radius: 999px;
+  min-height: 44px;
+  padding-inline: 1rem;
+  font-size: 0.9rem;
+}
+
+.lab-pill.is-active {
+  background-color: var(--lab-teal);
+  border-color: var(--lab-teal);
+  color: #ffffff;
+}
+
+.lab-qr-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--lab-border);
+  border-radius: 0.75rem;
+}
+
+.lab-qr-box svg {
+  width: 132px;
+  height: 132px;
+  display: block;
+}
+
+.lab-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lab-timeline-step {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--lab-border);
+  border-radius: 0.625rem;
+  background: var(--lab-surface);
+}
+
+.lab-timeline-step.is-done { border-color: #10b981; background: #ecfdf5; }
+.lab-timeline-step.is-current { border-color: var(--lab-teal); background: var(--lab-teal-soft); font-weight: 600; }
+
 .lab-wizard-items .list-unstyled {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.5rem;
+  gap: 0.55rem;
 }
 
 @media (min-width: 768px) {
@@ -12,9 +63,9 @@
 
 .lab-wizard-items .list-unstyled label,
 .lab-wizard-modes .list-unstyled label {
-  padding: 0.65rem 0.85rem;
+  padding: 0.75rem 0.9rem;
   border: 1px solid var(--lab-border);
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background-color: var(--lab-surface);
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -34,15 +85,13 @@
 .lab-slot-card {
   min-height: 58px;
   border: 1px solid var(--lab-border);
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background-color: var(--lab-surface);
   color: var(--lab-ink);
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.lab-slot-card:hover:not(:disabled) {
-  border-color: var(--lab-teal);
-}
+.lab-slot-card:hover:not(:disabled) { border-color: var(--lab-teal); }
 
 .lab-slot-card.is-selected {
   border-color: var(--lab-teal);
@@ -54,6 +103,80 @@
   background-color: #f1f5f9;
   color: #64748b;
   cursor: not-allowed;
+}
+
+.lab-pay-tile {
+  min-height: 64px;
+  border: 1px solid var(--lab-border);
+  border-radius: 0.75rem;
+  background-color: var(--lab-surface);
+  color: var(--lab-ink);
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lab-pay-tile:hover { border-color: var(--lab-teal); }
+
+.lab-pay-tile.is-selected {
+  border-color: var(--lab-teal);
+  border-width: 2px;
+  background-color: var(--lab-teal-soft);
+}
+
+.lab-star-btn {
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 0.625rem;
+  border: 1px solid var(--lab-border);
+  background-color: var(--lab-surface);
+  color: #94a3b8;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.lab-star-btn.is-active {
+  border-color: #d97706;
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.lab-range-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+  overflow: visible;
+  min-width: 110px;
+}
+
+.lab-range-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: #99f6e4;
+  border-radius: 999px;
+}
+
+.lab-range-pin {
+  position: absolute;
+  top: -3px;
+  width: 6px;
+  height: 16px;
+  border-radius: 3px;
+  background-color: var(--lab-teal-dark);
+  transform: translateX(-50%);
+}
+
+.lab-progress-mini {
+  height: 6px;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+  overflow: hidden;
+}
+
+.lab-progress-mini-fill {
+  height: 100%;
+  background-color: var(--lab-teal);
+  border-radius: 999px;
 }
 
 .lab-chart-bar-btn {
@@ -75,4 +198,20 @@
 .lab-chart-bar-btn.is-active .lab-chart-bar {
   opacity: 1;
   background-color: var(--lab-teal-dark);
+}
+
+.lab-rule-item { color: var(--lab-muted); }
+.lab-rule-item.is-met { color: #065f46; font-weight: 600; }
+
+.lab-staff-kpi {
+  text-align: left;
+  border: 1px solid var(--lab-border);
+  border-radius: 0.75rem;
+  background: var(--lab-surface);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lab-staff-kpi.is-active {
+  border-color: var(--lab-teal);
+  background: var(--lab-teal-soft);
 }

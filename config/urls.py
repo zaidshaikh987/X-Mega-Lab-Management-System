@@ -2,8 +2,8 @@
 
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import TemplateView
 
+from catalog.views import HomePortalView
 from core.views import health_check_view
 
 handler400 = "core.views.bad_request_view"
@@ -24,5 +24,5 @@ urlpatterns = [
     path("notifications/", include("notifications.urls")),
     path("feedback/", include("feedback.urls")),
     path("dashboard/", include("dashboard.urls")),
-    path("", TemplateView.as_view(template_name="home.html"), name="home"),
+    path("", HomePortalView.as_view(), name="home"),
 ]

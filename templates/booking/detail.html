@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Appointment #{{ appointment.pk }} — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 48rem;">
+<div class="card lab-card p-4 mx-auto" style="max-width: 52rem;">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
       <h1 class="h3 fw-bold mb-1">Appointment #{{ appointment.pk }}</h1>
@@ -33,8 +33,8 @@
     </li>
   </ul>
 
-  {% if appointment.report and appointment.report.parameters.all %}
-  <div class="mb-3">
+  {% if structured_parameters %}
+  <div id="results" class="mb-3">
     <h2 class="h5 fw-semibold mb-2">Structured test results</h2>
     <div class="table-responsive">
       <table class="table table-sm align-middle mb-1">
@@ -44,15 +44,27 @@
             <th>Parameter</th>
             <th>Observed</th>
             <th>Reference range</th>
+            <th>Range visual</th>
           </tr>
         </thead>
         <tbody>
-          {% for param in appointment.report.parameters.all %}
+          {% for param in structured_parameters %}
           <tr>
             <td>{{ param.test_name }}</td>
             <td>{{ param.parameter_name }}</td>
             <td class="fw-semibold tabular-nums">{{ param.observed_value }}{% if param.unit %} {{ param.unit }}{% endif %}</td>
             <td class="text-muted small">{{ param.reference_range }}</td>
+            <td>
+              {% if param.has_gauge %}
+              <div class="lab-range-track mb-1" aria-label="{{ param.interval_note }}">
+                <span class="lab-range-band" style="left: {{ param.band_start_pct }}%; width: {{ param.band_width_pct }}%;"></span>
+                <span class="lab-range-pin" style="left: {{ param.marker_pct }}%;"></span>
+              </div>
+              <span class="small text-muted">{{ param.interval_note }}</span>
+              {% else %}
+              <span class="small text-muted">—</span>
+              {% endif %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>
@@ -66,7 +78,7 @@
     {% if appointment.report %}
       <a href="{% url 'reports:download' appointment.report.pk %}?inline=1" target="_blank" rel="noopener" class="btn btn-outline-success">View report</a>
       <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success">Download lab report</a>
-      {% if appointment.report.parameters.all %}
+      {% if structured_parameters %}
       <a href="{% url 'reports:structured_pdf' appointment.report.pk %}" class="btn btn-outline-primary">Download structured PDF</a>
       {% endif %}
     {% endif %}

@@ -27,6 +27,7 @@ def get_appointment_queryset() -> QuerySet[Appointment]:
         "items__test",
         "items__package",
         "events__actor",
+        "report__parameters",
     )
 
 
@@ -105,7 +106,11 @@ def resolve_cart_catalog_summary(
 ) -> tuple[list[Test], list[TestPackage], Decimal]:
     """Load selected active tests and packages alongside their combined price."""
     tests = list(Test.objects.filter(pk__in=test_ids, is_active=True).order_by("name"))
-    packages = list(TestPackage.objects.filter(pk__in=package_ids, is_active=True).order_by("name"))
+    packages = list(
+        TestPackage.objects.filter(pk__in=package_ids, is_active=True)
+        .prefetch_related("tests")
+        .order_by("name")
+    )
     total = sum((item.price for item in tests), Decimal("0.00")) + sum(
         (pkg.price for pkg in packages), Decimal("0.00")
     )
