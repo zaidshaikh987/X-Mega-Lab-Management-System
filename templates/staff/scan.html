@@ -1,18 +1,28 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Scan or lookup sample — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 34rem;">
+<div class="card lab-card p-4 mx-auto" style="max-width: 36rem;">
   <h1 class="h3 fw-bold mb-1">QR &amp; sample lookup</h1>
-  <p class="text-muted mb-3">Look up any specimen by sample code or scanned QR tracking link.</p>
-  <form method="post" data-validate-blur novalidate>
+  <p class="text-muted mb-3">Look up any specimen by sample code, USB scanner, or camera QR scan.</p>
+  <form method="post" id="sample-lookup-form" data-validate-blur novalidate>
     {% csrf_token %}
     {% for field in form %}
       {% include "partials/_form_field.html" with field=field %}
     {% endfor %}
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
       <button type="submit" class="btn btn-primary">Open sample tracker</button>
+      <button type="button" id="start-qr-camera-btn" class="btn btn-outline-primary">Scan QR with camera</button>
       <a href="{% url 'staff:queue' %}" class="btn btn-outline-secondary">Back to queue</a>
     </div>
   </form>
+  <div id="qr-camera-box" class="mt-3 d-none">
+    <video id="qr-camera-preview" class="w-100 rounded border" playsinline muted></video>
+    <button type="button" id="stop-qr-camera-btn" class="btn btn-outline-secondary btn-sm mt-2">Stop camera</button>
+  </div>
+  <p id="qr-camera-status" class="small text-muted mt-2 mb-0 d-none" aria-live="polite"></p>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/staff.js' %}"></script>
 {% endblock %}

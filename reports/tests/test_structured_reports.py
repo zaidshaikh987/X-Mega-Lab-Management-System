@@ -127,3 +127,53 @@ def test_empty_structured_report_and_partial_rows_rejected(
         staff.user,
     )
     assert created.parameters.count() == 1
+
+
+@pytest.mark.django_db
+def test_dynamic_formset_handles_more_than_four_rows_and_booked_prefill(
+    settings, tmp_path, staff_client, patient, future_slot, sample_test
+):
+    """Upload view supplies expanded booked test names and saves >4 dynamic parameter rows."""
+    from tests.factories import AppointmentItemFactory, TestPackageFactory
+
+    settings.MEDIA_ROOT = tmp_path
+    pkg = TestPackageFactory(name="Wellness Bundle")
+    pkg.tests.add(sample_test)
+    appt = AppointmentFactory(
+        patient=patient,
+        slot=future_slot,
+        status=AppointmentStatus.PROCESSING,
+    )
+    AppointmentItemFactory(appointment=appt, test=sample_test, unit_price=sample_test.price)
+    AppointmentItemFactory(appointment=appt, test=None, package=pkg, unit_price=pkg.price)
+
+    upload_url = reverse("reports:upload", kwargs={"appointment_pk": appt.pk})
+    get_resp = staff_client.get(upload_url)
+    assert get_resp.status_code == 200
+    assert get_resp.context["booked_test_names"] == [sample_test.name]
+
+    post_data = {
+        "params-TOTAL_FORMS": "6",
+        "params-INITIAL_FORMS": "0",
+        "params-MIN_NUM_FORMS": "0",
+        "params-MAX_NUM_FORMS": "1000",
+    }
+    for idx in range(5):
+        post_data[f"params-{idx}-test_name"] = f"Panel Test {idx + 1}"
+        post_data[f"params-{idx}-parameter_name"] = f"Marker {idx + 1}"
+        post_data[f"params-{idx}-observed_value"] = f"{10 + idx}"
+        post_data[f"params-{idx}-unit"] = "mg/dL"
+        post_data[f"params-{idx}-reference_range"] = "5 - 20"
+    # Row index 5 left blank simulating a removed/cleared extra row
+    post_data.update(
+        {
+            "params-5-test_name": "",
+            "params-5-parameter_name": "",
+            "params-5-observed_value": "",
+            "params-5-unit": "",
+            "params-5-reference_range": "",
+        }
+    )
+    resp = staff_client.post(upload_url, post_data)
+    assert resp.status_code == 302
+    assert ReportParameter.objects.filter(report__appointment=appt).count() == 5

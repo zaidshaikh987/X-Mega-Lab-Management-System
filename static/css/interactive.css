@@ -1,0 +1,78 @@
+.lab-wizard-items .list-unstyled {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .lab-wizard-items .list-unstyled {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lab-wizard-items .list-unstyled label,
+.lab-wizard-modes .list-unstyled label {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--lab-border);
+  border-radius: 0.5rem;
+  background-color: var(--lab-surface);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lab-wizard-items .list-unstyled label:hover,
+.lab-wizard-modes .list-unstyled label:hover {
+  border-color: var(--lab-teal);
+}
+
+.lab-wizard-items .list-unstyled label.is-selected,
+.lab-wizard-modes .list-unstyled label.is-selected {
+  border-color: var(--lab-teal);
+  background-color: var(--lab-teal-soft);
+  font-weight: 600;
+}
+
+.lab-slot-card {
+  min-height: 58px;
+  border: 1px solid var(--lab-border);
+  border-radius: 0.5rem;
+  background-color: var(--lab-surface);
+  color: var(--lab-ink);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lab-slot-card:hover:not(:disabled) {
+  border-color: var(--lab-teal);
+}
+
+.lab-slot-card.is-selected {
+  border-color: var(--lab-teal);
+  border-width: 2px;
+  background-color: var(--lab-teal-soft);
+}
+
+.lab-slot-card:disabled {
+  background-color: #f1f5f9;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.lab-chart-bar-btn {
+  background: transparent;
+  border: 0;
+  padding: 0 2px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.lab-chart-bar {
+  display: block;
+  background-color: var(--lab-teal);
+  opacity: 0.82;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.lab-chart-bar-btn:hover .lab-chart-bar,
+.lab-chart-bar-btn.is-active .lab-chart-bar {
+  opacity: 1;
+  background-color: var(--lab-teal-dark);
+}

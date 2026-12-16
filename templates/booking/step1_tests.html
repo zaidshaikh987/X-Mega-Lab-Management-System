@@ -3,7 +3,7 @@
 {% block title %}Step 1: Select tests — CityLab Diagnostics{% endblock %}
 {% block content %}
 {% include "booking/_stepper.html" with current_step=1 %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 44rem;">
+<div class="card lab-card p-4 mx-auto" style="max-width: 48rem;">
   <h1 class="h3 fw-bold mb-1">Choose your tests or packages</h1>
   <p class="text-muted mb-3">Your selection stays saved while you pick a slot.</p>
 
@@ -19,7 +19,18 @@
     <span class="price-value fw-bold text-teal" id="cart-total">{{ cart_total }}</span>
   </div>
 
-  <form method="post" data-validate-blur novalidate>
+  <div class="row g-2 align-items-center mb-3">
+    <div class="col-12 col-sm-7">
+      <label class="visually-hidden" for="wizard-item-filter">Filter tests or packages</label>
+      <input id="wizard-item-filter" type="search" class="form-control" placeholder="Quick filter tests or packages...">
+    </div>
+    <div class="col-12 col-sm-5 d-flex gap-2">
+      <button type="button" id="filter-selected-btn" class="btn btn-outline-primary flex-fill" aria-pressed="false">Selected only</button>
+      <button type="button" id="clear-cart-btn" class="btn btn-outline-secondary">Clear selection</button>
+    </div>
+  </div>
+
+  <form method="post" class="lab-wizard-items" data-validate-blur novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}
     <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
@@ -27,6 +38,7 @@
     {% for field in form %}
       {% include "partials/_form_field.html" with field=field %}
     {% endfor %}
+    <p id="wizard-filter-empty" class="small text-muted d-none mb-2">No items match your filter.</p>
     <div class="d-flex flex-wrap gap-2 mt-3">
       <button type="submit" class="btn btn-primary">Continue to time slot</button>
       <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary">Browse catalog</a>

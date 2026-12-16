@@ -72,12 +72,31 @@ class ReportUploadView(RoleRequiredMixin, FormView):
             return ReportParameterFormSet(initial=initial, prefix="params")
         return ReportParameterFormSet(prefix="params")
 
+    def _booked_test_names(self) -> list[str]:
+        """Collect distinct test names ordered in this appointment for one-click prefill."""
+        names: list[str] = []
+        seen: set[str] = set()
+        for item in self.appointment.items.select_related("test", "package").prefetch_related(
+            "package__tests"
+        ):
+            candidates = (
+                [item.test.name]
+                if item.test_id
+                else [pkg_test.name for pkg_test in item.package.tests.all()]
+            )
+            for name in candidates:
+                if name not in seen:
+                    seen.add(name)
+                    names.append(name)
+        return names
+
     def get_context_data(self, **kwargs):
         """Include appointment summary, existing report, and parameter formset."""
         context = super().get_context_data(**kwargs)
         context["appointment"] = self.appointment
         context["existing_report"] = getattr(self.appointment, "report", None)
         context["param_formset"] = kwargs.get("param_formset") or self._build_param_formset()
+        context["booked_test_names"] = self._booked_test_names()
         return context
 
     def form_valid(self, form):

@@ -3,7 +3,15 @@
     <div class="p-3 rounded bg-light border text-center h-100 d-flex flex-column justify-content-center align-items-center">
       <div class="lab-qr-box mb-2" aria-label="Sample tracking QR code">{{ qr_svg|safe }}</div>
       <p class="small fw-semibold mb-1 tabular-nums">{{ appointment.sample_code }}</p>
-      <a href="{% url 'booking:track' appointment.tracking_token %}" class="small text-decoration-none">Open live sample tracker</a>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mt-1">
+        <a href="{% url 'booking:track' appointment.tracking_token %}" class="btn btn-outline-primary btn-sm">Live tracker</a>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          data-copy-path="{% url 'booking:track' appointment.tracking_token %}"
+        >Copy link</button>
+      </div>
+      <span class="small text-success mt-1 d-none" data-copy-feedback aria-live="polite">Tracking link copied.</span>
     </div>
   </div>
   <div class="col-12 col-md-8">

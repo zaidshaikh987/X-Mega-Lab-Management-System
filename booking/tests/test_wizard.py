@@ -180,3 +180,45 @@ def test_step1_cart_summary_and_step2_full_slot_disabled(
     )
     assert rejected.status_code == 200
     assert "slot" in rejected.context["form"].errors
+
+
+@pytest.mark.django_db
+def test_ajax_cart_toggle_and_wizard_metadata_attributes(patient_client, future_slot, sample_test):
+    """AJAX cart endpoint toggles tests/packages cleanly and Step 2 outputs slot metadata."""
+    pkg = TestPackageFactory(price=Decimal("800.00"))
+    cart_url = reverse("booking:cart_add")
+
+    add_resp = patient_client.post(
+        cart_url,
+        {"test_id": sample_test.pk, "action": "toggle"},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+    )
+    assert add_resp.status_code == 200
+    add_json = add_resp.json()
+    assert add_json["ok"] is True
+    assert add_json["in_cart"] is True
+    assert add_json["cart_count"] == 1
+
+    pkg_resp = patient_client.post(
+        cart_url,
+        {"package_id": pkg.pk, "action": "toggle"},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+    )
+    assert pkg_resp.json()["cart_count"] == 2
+    assert pkg_resp.json()["cart_total"] == "1,150.00 INR"
+
+    rem_resp = patient_client.post(
+        cart_url,
+        {"test_id": sample_test.pk, "action": "toggle"},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+    )
+    rem_json = rem_resp.json()
+    assert rem_json["in_cart"] is False
+    assert rem_json["cart_count"] == 1
+
+    step1_html = patient_client.get(reverse("booking:step1")).content.decode("utf-8")
+    assert "data-search=" in step1_html
+
+    step2_html = patient_client.get(reverse("booking:step2")).content.decode("utf-8")
+    assert f'data-slot-date="{future_slot.slot_date.isoformat()}"' in step2_html
+    assert 'data-full="0"' in step2_html

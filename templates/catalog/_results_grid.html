@@ -1,0 +1,117 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h2 class="h4 fw-semibold mb-0">Diagnostic tests <span class="badge text-bg-light border tabular-nums ms-1">{{ tests|length }}</span></h2>
+  {% if has_filters %}
+  <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary btn-sm" data-catalog-reset>Clear filters</a>
+  {% endif %}
+</div>
+
+{% if tests %}
+<div class="row g-3 mb-4">
+  {% for test in tests %}
+  <div class="col-12 col-md-6 col-lg-4">
+    <div class="card lab-card h-100 p-3 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h3 class="h5 fw-semibold mb-0">
+            <a href="{% url 'catalog:test_detail' test.pk %}" class="text-decoration-none text-dark">{{ test.name }}</a>
+          </h3>
+          {% if not test.is_active %}
+          <span class="badge text-bg-secondary">Inactive</span>
+          {% endif %}
+        </div>
+        <p class="small text-muted mb-2">{{ test.category }} · {{ test.sample_type }} sample</p>
+        <p class="small mb-3">
+          {% if test.fasting_required %}Fasting required{% if test.fasting_hours %} ({{ test.fasting_hours }} hours){% endif %}{% else %}No fasting needed{% endif %}
+          · Report in {{ test.report_time }}
+        </p>
+      </div>
+      <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
+        <span class="price-value fw-bold">{{ test.formatted_price }}</span>
+        <div class="d-flex gap-2">
+          {% if user.is_authenticated and user.role == "PATIENT" %}
+          <form method="post" action="{% url 'booking:cart_add' %}" data-cart-form>
+            {% csrf_token %}
+            <input type="hidden" name="test_id" value="{{ test.pk }}">
+            <input type="hidden" name="action" value="toggle">
+            {% if test.pk in cart_test_ids %}
+            <button type="submit" class="btn btn-success btn-sm" aria-pressed="true">Added</button>
+            {% else %}
+            <button type="submit" class="btn btn-primary btn-sm" aria-pressed="false">Add</button>
+            {% endif %}
+          </form>
+          {% endif %}
+          <a href="{% url 'catalog:test_detail' test.pk %}" class="btn btn-outline-primary btn-sm">Details</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card lab-card p-4 text-center mb-4">
+  <p class="mb-3">No matching tests found.</p>
+  <div><a href="{% url 'catalog:list' %}" class="btn btn-outline-primary" data-catalog-reset>Show all tests</a></div>
+</div>
+{% endif %}
+
+<h2 id="packages" class="h4 fw-semibold mb-3">Health packages <span class="badge text-bg-light border tabular-nums ms-1">{{ packages|length }}</span></h2>
+{% if packages %}
+<div class="row g-3">
+  {% for pkg in packages %}
+  <div class="col-12 col-md-6">
+    <div class="card lab-card h-100 p-3 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h3 class="h5 fw-semibold mb-0">
+            <a href="{% url 'catalog:package_detail' pkg.pk %}" class="text-decoration-none text-dark">{{ pkg.name }}</a>
+          </h3>
+          <div class="d-flex align-items-center gap-1">
+            <span class="badge text-bg-light border tabular-nums">{{ pkg.tests.count }} tests</span>
+            {% if not pkg.is_active %}
+            <span class="badge text-bg-secondary">Inactive</span>
+            {% endif %}
+          </div>
+        </div>
+        <p class="small text-muted mb-2">{{ pkg.description|default:"Routine diagnostic panel." }}</p>
+        {% if pkg.tests.all %}
+        <p class="small mb-3">
+          <span class="fw-semibold">Includes:</span>
+          {% for included in pkg.tests.all %}
+            {{ included.name }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </p>
+        {% endif %}
+      </div>
+      <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
+        <span class="price-value fw-bold">{{ pkg.formatted_price }}</span>
+        <div class="d-flex gap-2">
+          {% if user.is_authenticated and user.role == "PATIENT" %}
+          <form method="post" action="{% url 'booking:cart_add' %}" data-cart-form>
+            {% csrf_token %}
+            <input type="hidden" name="package_id" value="{{ pkg.pk }}">
+            <input type="hidden" name="action" value="toggle">
+            {% if pkg.pk in cart_package_ids %}
+            <button type="submit" class="btn btn-success btn-sm" aria-pressed="true">Added</button>
+            {% else %}
+            <button type="submit" class="btn btn-primary btn-sm" aria-pressed="false">Add</button>
+            {% endif %}
+          </form>
+          {% endif %}
+          <a href="{% url 'catalog:package_detail' pkg.pk %}" class="btn btn-outline-primary btn-sm">View tests</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card lab-card p-4 text-center">
+  {% if has_filters %}
+  <p class="mb-3">No matching health packages found.</p>
+  <div><a href="{% url 'catalog:list' %}" class="btn btn-outline-primary" data-catalog-reset>Show all tests &amp; packages</a></div>
+  {% else %}
+  <p class="mb-3">No health packages listed yet.</p>
+  <div><a href="{% url 'catalog:list' %}" class="btn btn-outline-primary" data-catalog-reset>Browse all tests</a></div>
+  {% endif %}
+</div>
+{% endif %}

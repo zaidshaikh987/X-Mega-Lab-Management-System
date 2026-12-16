@@ -1,6 +1,7 @@
 """Thin views driving the 4-step booking wizard and appointment actions."""
 
 from django.contrib import messages
+from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.views import View
@@ -52,22 +53,46 @@ class BookingStep1TestsView(RoleRequiredMixin, FormView):
         return redirect("booking:step2")
 
 
+def _update_id_list(ids: list[int], raw_id: str | None, action: str) -> bool | None:
+    """Apply add/remove/toggle mutation to one ID list and return membership state."""
+    if not raw_id or not raw_id.isdigit():
+        return None
+    item_id = int(raw_id)
+    present = item_id in ids
+    if action == "remove" or (action == "toggle" and present):
+        while item_id in ids:
+            ids.remove(item_id)
+        return False
+    if not present:
+        ids.append(item_id)
+    return True
+
+
 class BookingAddItemView(RoleRequiredMixin, View):
-    """Quick-add a single test or package from catalog detail into session cart."""
+    """Quick-add or toggle a single test or package in the session cart."""
 
     required_roles = (Role.PATIENT,)
     http_method_names = ["post"]
 
     def post(self, request):
-        """Append test_id or package_id into session cart and open Step 1."""
+        """Update session cart item and return JSON for AJAX or redirect to Step 1."""
         cart = load_cart(request.session)
-        test_id = request.POST.get("test_id")
-        package_id = request.POST.get("package_id")
-        if test_id and test_id.isdigit():
-            cart.test_ids.append(int(test_id))
-        if package_id and package_id.isdigit():
-            cart.package_ids.append(int(package_id))
+        action = request.POST.get("action", "add")
+        test_state = _update_id_list(cart.test_ids, request.POST.get("test_id"), action)
+        pkg_state = _update_id_list(cart.package_ids, request.POST.get("package_id"), action)
         save_cart(request.session, cart)
+        in_cart = test_state if test_state is not None else bool(pkg_state)
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            tests, packages, total = resolve_cart_catalog_summary(cart.test_ids, cart.package_ids)
+            return JsonResponse(
+                {
+                    "ok": True,
+                    "in_cart": in_cart,
+                    "cart_count": len(tests) + len(packages),
+                    "cart_total": format_currency(total),
+                    "step1_url": reverse("booking:step1"),
+                }
+            )
         messages.success(request, "Added to your booking selection.")
         return redirect("booking:step1")
 

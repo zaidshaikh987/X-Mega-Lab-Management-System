@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Upload report for Appointment #{{ appointment.pk }} — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 52rem;">
+<div class="card lab-card p-4 mx-auto" style="max-width: 56rem;">
   <h1 class="h3 fw-bold mb-1">Publish diagnostic report</h1>
   <p class="text-muted mb-3">
     Appointment #{{ appointment.pk }} · {{ appointment.sample_code }} · {{ appointment.patient.full_name }}
@@ -15,16 +16,31 @@
     {% csrf_token %}
     {% include "partials/_form_field.html" with field=form.file %}
 
-    <h2 class="h5 fw-semibold mt-4 mb-2">Structured test results &amp; reference ranges</h2>
-    <p class="small text-muted mb-3">
-      Enter laboratory measurements below. If no file is uploaded above, CityLab generates a downloadable A4 PDF automatically.
-    </p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-2">
+      <div>
+        <h2 class="h5 fw-semibold mb-0">Structured test results &amp; reference ranges</h2>
+        <p class="small text-muted mb-0">
+          Enter laboratory measurements below. If no file is uploaded above, CityLab generates a downloadable A4 PDF automatically.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        {% if booked_test_names %}
+        <button type="button" id="prefill-tests-btn" class="btn btn-outline-primary btn-sm">Pre-fill booked tests</button>
+        {% endif %}
+        <button type="button" id="add-param-row-btn" class="btn btn-outline-secondary btn-sm">+ Add parameter row</button>
+      </div>
+    </div>
+
+    {% if booked_test_names %}
+      {{ booked_test_names|json_script:"booked-test-names-data" }}
+    {% endif %}
+
     {{ param_formset.management_form }}
     {% if param_formset.non_form_errors %}
     <div class="alert alert-danger" role="alert">{{ param_formset.non_form_errors }}</div>
     {% endif %}
     <div class="table-responsive mb-3">
-      <table class="table align-middle">
+      <table class="table align-middle" id="report-param-table">
         <thead>
           <tr>
             <th>Test</th>
@@ -32,20 +48,22 @@
             <th>Observed</th>
             <th>Unit</th>
             <th>Reference range</th>
+            <th>Action</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody id="report-param-tbody">
           {% for subform in param_formset %}
-          <tr>
+          <tr data-param-row>
             <td>{{ subform.test_name }}</td>
             <td>{{ subform.parameter_name }}</td>
             <td>{{ subform.observed_value }}</td>
             <td>{{ subform.unit }}</td>
             <td>{{ subform.reference_range }}</td>
+            <td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-param-row>Remove</button></td>
           </tr>
           {% if subform.non_field_errors %}
           <tr>
-            <td colspan="5" class="text-danger small">{{ subform.non_field_errors }}</td>
+            <td colspan="6" class="text-danger small">{{ subform.non_field_errors }}</td>
           </tr>
           {% endif %}
           {% endfor %}
@@ -53,10 +71,24 @@
       </table>
     </div>
 
+    <template id="report-param-row-template">
+      <tr data-param-row>
+        <td>{{ param_formset.empty_form.test_name }}</td>
+        <td>{{ param_formset.empty_form.parameter_name }}</td>
+        <td>{{ param_formset.empty_form.observed_value }}</td>
+        <td>{{ param_formset.empty_form.unit }}</td>
+        <td>{{ param_formset.empty_form.reference_range }}</td>
+        <td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-param-row>Remove</button></td>
+      </tr>
+    </template>
+
     <div class="d-flex gap-2">
       <button type="submit" class="btn btn-primary">Publish report</button>
       <a href="{% url 'staff:queue' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
   </form>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/staff.js' %}"></script>
 {% endblock %}

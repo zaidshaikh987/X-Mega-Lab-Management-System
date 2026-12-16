@@ -282,3 +282,29 @@ def test_package_search_matches_included_tests_and_empty_filter_copy(client):
 
     none_resp = client.get(reverse("catalog:list"), {"q": "NoSuchPanelXYZ"})
     assert b"No matching health packages found." in none_resp.content
+
+
+@pytest.mark.django_db
+def test_catalog_xhr_partial_and_patient_cart_state(patient_client, sample_test):
+    """XHR catalog requests return results partial and highlight items already in session cart."""
+    pkg = TestPackageFactory(name="Cardiac Care Pack", price=Decimal("900.00"))
+    pkg.tests.add(sample_test)
+    patient_client.post(
+        reverse("booking:cart_add"),
+        {"test_id": sample_test.pk, "action": "add"},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+    )
+
+    xhr_resp = patient_client.get(
+        reverse("catalog:list"),
+        {"q": sample_test.name},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+    )
+    assert xhr_resp.status_code == 200
+    assert b"<html" not in xhr_resp.content
+    assert sample_test.name.encode("utf-8") in xhr_resp.content
+    assert b"Added" in xhr_resp.content
+
+    full_resp = patient_client.get(reverse("catalog:list"))
+    assert full_resp.context["cart_count"] == 1
+    assert full_resp.context["cart_total"] == sample_test.formatted_price

@@ -7,6 +7,7 @@ from accounts.models import LabStaff
 from catalog.models import Test, TestPackage
 from core.choices import CollectionType
 from core.forms import AccessibleFormMixin
+from core.utils import format_slot_date, format_slot_window
 from scheduling.models import TimeSlot
 from scheduling.selectors import get_booking_slots_queryset
 
@@ -20,6 +21,9 @@ class PriceCheckboxSelectMultiple(forms.CheckboxSelectMultiple):
         catalog_item = getattr(value, "instance", None)
         if catalog_item is not None:
             option["attrs"]["data-price"] = str(catalog_item.price)
+            option["attrs"][
+                "data-search"
+            ] = f"{catalog_item.name} {getattr(catalog_item, 'category', '')}".lower()
             option["label"] = f"{catalog_item.name} — {catalog_item.formatted_price}"
         return option
 
@@ -33,6 +37,13 @@ class SlotRadioSelect(forms.RadioSelect):
         slot_item = getattr(value, "instance", None)
         if slot_item is None:
             return option
+        option["attrs"]["data-slot-date"] = slot_item.slot_date.isoformat()
+        option["attrs"]["data-slot-day"] = format_slot_date(slot_item.slot_date)
+        option["attrs"]["data-slot-window"] = format_slot_window(
+            slot_item.start_time, slot_item.end_time
+        )
+        option["attrs"]["data-seats"] = str(slot_item.remaining_capacity)
+        option["attrs"]["data-full"] = "1" if slot_item.is_full else "0"
         if slot_item.is_full:
             option["attrs"]["disabled"] = True
             option["label"] = f"{slot_item.display_label} — Full"

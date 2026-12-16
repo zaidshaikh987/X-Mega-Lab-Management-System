@@ -2,17 +2,19 @@
 
 from django.urls import path
 
-from catalog.views import (
-    CatalogListView,
+from catalog.manage_views import (
     CatalogManageView,
     PackageCreateView,
     PackageDeleteView,
-    PackageDetailView,
     PackageUpdateView,
     TestCreateView,
     TestDeleteView,
-    TestDetailView,
     TestUpdateView,
+)
+from catalog.views import (
+    CatalogListView,
+    PackageDetailView,
+    TestDetailView,
 )
 
 app_name = "catalog"
