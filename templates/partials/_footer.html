@@ -1,6 +1,13 @@
-<footer class="border-top bg-white py-3 mt-5">
-  <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 small text-muted">
-    <span>CityLab Diagnostics — Mon to Sat, 7:00 AM to 7:00 PM</span>
-    <span>Front desk helpline: +91 22 4000 1200</span>
+<footer class="lab-footer py-4 mt-5">
+  <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 small">
+    <div>
+      <div class="fw-semibold text-dark">CityLab Diagnostics</div>
+      <div class="text-muted">Single-laboratory diagnostic portal · Mon to Sat, 7:00 AM to 7:00 PM</div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <a href="{% url 'home' %}" class="text-decoration-none text-muted">Home</a>
+      <a href="{% url 'catalog:list' %}" class="text-decoration-none text-muted">Tests &amp; packages</a>
+      <span class="badge text-bg-light border text-dark fw-semibold px-3 py-2">Helpline: +91 22 4000 1200</span>
+    </div>
   </div>
 </footer>

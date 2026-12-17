@@ -3,21 +3,31 @@
 {% block title %}Step 1: Select tests — CityLab Diagnostics{% endblock %}
 {% block content %}
 {% include "booking/_stepper.html" with current_step=1 %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 48rem;">
-  <h1 class="h3 fw-bold mb-1">Choose your tests or packages</h1>
-  <p class="text-muted mb-3">Your selection stays saved while you pick a slot.</p>
+<div class="card lab-card lab-card-top-teal p-4 p-md-5 mx-auto" style="max-width: 50rem;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Choose your tests or packages</h1>
+      <p class="text-muted mb-0">Your selection stays saved while you pick a slot.</p>
+    </div>
+    <span class="lab-meta-pill">Step 1 of 4</span>
+  </div>
 
-  <div class="p-3 rounded bg-light border mb-3" id="cart-summary-bar" aria-live="polite">
+  <div class="p-3 rounded-3 bg-light border mb-3" id="cart-summary-bar" aria-live="polite">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <div>
-        {% if cart_count == 0 %}
-        <span id="cart-empty-text">Your cart is empty.</span>
-        <a href="{% url 'catalog:list' %}" class="ms-1">Browse catalog</a>
-        {% else %}
-        <span class="fw-semibold">Selected items: <span id="cart-count" class="tabular-nums">{{ cart_count }}</span></span>
-        {% endif %}
+      <div class="d-flex align-items-center gap-2">
+        <span class="lab-icon-badge lab-icon-badge-sm" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+        <div>
+          {% if cart_count == 0 %}
+          <span id="cart-empty-text">Your cart is empty.</span>
+          <a href="{% url 'catalog:list' %}" class="ms-1 fw-semibold text-teal">Browse catalog</a>
+          {% else %}
+          <span class="fw-semibold">Selected items: <span id="cart-count" class="tabular-nums">{{ cart_count }}</span></span>
+          {% endif %}
+        </div>
       </div>
-      <span class="price-value fw-bold text-teal" id="cart-total">{{ cart_total }}</span>
+      <span class="price-value fs-5 fw-bold text-teal" id="cart-total">{{ cart_total }}</span>
     </div>
     <div id="wizard-selected-chips" class="d-flex flex-wrap gap-2 mt-2 d-none" aria-label="Selected items"></div>
     <div id="wizard-fasting-banner" class="alert alert-info small py-2 mt-2 mb-0 d-none"></div>
@@ -43,8 +53,8 @@
       {% include "partials/_form_field.html" with field=field %}
     {% endfor %}
     <p id="wizard-filter-empty" class="small text-muted d-none mb-2">No items match your filter.</p>
-    <div class="d-flex flex-wrap gap-2 mt-3">
-      <button type="submit" class="btn btn-primary" id="wizard-step1-continue">Continue to time slot</button>
+    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+      <button type="submit" class="btn btn-primary px-4" id="wizard-step1-continue">Continue to time slot</button>
       <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary">Browse catalog</a>
     </div>
   </form>

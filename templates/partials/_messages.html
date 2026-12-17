@@ -1,9 +1,18 @@
 {% if messages %}
 <div class="toast-container position-fixed end-0 p-3 lab-toast-stack" aria-live="polite" aria-atomic="true">
   {% for message in messages %}
-  <div class="toast show align-items-center border-0 {% if 'error' in message.tags %}text-bg-danger{% elif 'warning' in message.tags %}text-bg-warning{% else %}text-bg-success{% endif %}" role="status" data-bs-autohide="true" data-bs-delay="5000">
-    <div class="d-flex">
-      <div class="toast-body">{{ message }}</div>
+  <div class="toast show align-items-center border-0 shadow {% if 'error' in message.tags %}text-bg-danger{% elif 'warning' in message.tags %}text-bg-warning{% else %}text-bg-success{% endif %}" role="status" data-bs-autohide="true" data-bs-delay="5000">
+    <div class="d-flex align-items-center">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          {% if 'error' in message.tags or 'warning' in message.tags %}
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+          {% else %}
+          <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+          {% endif %}
+        </svg>
+        <span>{{ message }}</span>
+      </div>
       <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close notification"></button>
     </div>
   </div>

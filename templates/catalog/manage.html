@@ -9,11 +9,11 @@
   </div>
 </div>
 
-<div class="card lab-card p-3 mb-4">
-  <h2 class="h5 fw-semibold mb-3">Diagnostic tests</h2>
+<div class="card lab-card p-3 p-md-4 mb-4">
+  <h2 class="h5 fw-bold mb-3">Diagnostic tests</h2>
   {% if tests %}
-  <div class="table-responsive">
-    <table class="table align-middle mb-0">
+  <div class="table-responsive border rounded-3">
+    <table class="table lab-table-modern align-middle mb-0">
       <thead>
         <tr>
           <th>Name</th>
@@ -30,8 +30,8 @@
           <td>{{ test.name }}</td>
           <td>{{ test.category }}</td>
           <td>{{ test.sample_type }}</td>
-          <td class="price-value">{{ test.formatted_price }}</td>
-          <td>{% if test.is_active %}Active{% else %}Inactive{% endif %}</td>
+          <td class="price-value fw-semibold text-teal">{{ test.formatted_price }}</td>
+          <td>{% if test.is_active %}<span class="status-chip status-report_ready">Active</span>{% else %}<span class="status-chip status-cancelled">Inactive</span>{% endif %}</td>
           <td class="d-flex gap-2">
             <a href="{% url 'catalog:test_update' test.pk %}" class="btn btn-outline-primary btn-sm">Edit</a>
             <a href="{% url 'catalog:test_delete' test.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>
@@ -47,11 +47,11 @@
   {% endif %}
 </div>
 
-<div class="card lab-card p-3">
-  <h2 class="h5 fw-semibold mb-3">Health packages</h2>
+<div class="card lab-card p-3 p-md-4">
+  <h2 class="h5 fw-bold mb-3">Health packages</h2>
   {% if packages %}
-  <div class="table-responsive">
-    <table class="table align-middle mb-0">
+  <div class="table-responsive border rounded-3">
+    <table class="table lab-table-modern align-middle mb-0">
       <thead>
         <tr>
           <th>Name</th>
@@ -64,8 +64,8 @@
         {% for pkg in packages %}
         <tr>
           <td>{{ pkg.name }}</td>
-          <td class="price-value">{{ pkg.formatted_price }}</td>
-          <td>{% if pkg.is_active %}Active{% else %}Inactive{% endif %}</td>
+          <td class="price-value fw-semibold text-teal">{{ pkg.formatted_price }}</td>
+          <td>{% if pkg.is_active %}<span class="status-chip status-report_ready">Active</span>{% else %}<span class="status-chip status-cancelled">Inactive</span>{% endif %}</td>
           <td class="d-flex gap-2">
             <a href="{% url 'catalog:package_update' pkg.pk %}" class="btn btn-outline-primary btn-sm">Edit</a>
             <a href="{% url 'catalog:package_delete' pkg.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>

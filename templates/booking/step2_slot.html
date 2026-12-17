@@ -3,19 +3,24 @@
 {% block title %}Step 2: Choose slot — CityLab Diagnostics{% endblock %}
 {% block content %}
 {% include "booking/_stepper.html" with current_step=2 %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 48rem;">
-  <h1 class="h3 fw-bold mb-1">Choose a slot and visit mode</h1>
-  <p class="text-muted mb-4">Visit the lab or book home collection within our 30-minute windows.</p>
+<div class="card lab-card lab-card-top-teal p-4 p-md-5 mx-auto" style="max-width: 50rem;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Choose a slot and visit mode</h1>
+      <p class="text-muted mb-0">Visit the lab or book doorstep home collection in 30-minute windows.</p>
+    </div>
+    <span class="lab-meta-pill">Step 2 of 4</span>
+  </div>
   <form method="post" data-validate-blur novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}
     <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
     {% endif %}
     {% if form.slot.field.queryset %}
-      <div id="slot-picker-ui" class="d-none mb-3" aria-label="Interactive date and slot selector">
+      <div id="slot-picker-ui" class="d-none p-3 p-md-4 rounded-3 bg-light border mb-4" aria-label="Interactive date and slot selector">
         <p class="form-label fw-semibold mb-2">Select date</p>
         <div id="slot-date-pills" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Available appointment dates"></div>
-        <p class="form-label fw-semibold mb-2">Select time window</p>
+        <p class="form-label fw-semibold mb-2">Select 30-minute time window</p>
         <div id="slot-time-grid" class="row g-2" aria-live="polite"></div>
       </div>
       <div id="slot-raw-radios">
@@ -24,15 +29,15 @@
     {% else %}
       <div class="alert alert-warning" role="status">No upcoming slots are open right now. Please check back shortly.</div>
     {% endif %}
-    <div class="lab-wizard-modes">
+    <div class="lab-wizard-modes mb-2">
       {% include "partials/_form_field.html" with field=form.collection_type %}
     </div>
     <div id="home-address-group">
       {% include "partials/_form_field.html" with field=form.address %}
     </div>
     {% include "partials/_form_field.html" with field=form.notes %}
-    <div class="d-flex flex-wrap gap-2 mt-3">
-      <button type="submit" class="btn btn-primary">Review booking</button>
+    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+      <button type="submit" class="btn btn-primary px-4">Review booking</button>
       <a href="{% url 'booking:step1' %}" class="btn btn-outline-secondary">Back to tests</a>
     </div>
   </form>

@@ -1,51 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Receipt for Appointment #{{ appointment.pk }} — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 44rem;">
-  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
-      <p class="small text-muted mb-1">CityLab Diagnostics — Official Receipt</p>
-      <h1 class="h3 fw-bold mb-0">Appointment #{{ appointment.pk }}</h1>
+<div class="card lab-card lab-card-top-teal p-4 p-md-5 mx-auto" style="max-width: 46rem;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 border-bottom mb-4">
+    <div class="d-flex align-items-start gap-3">
+      <span class="lab-icon-badge" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 10h8M8 14h6"/></svg>
+      </span>
+      <div>
+        <p class="small text-muted mb-1">CityLab Diagnostics — Official Receipt</p>
+        <h1 class="h3 fw-bold mb-0">Appointment #{{ appointment.pk }}</h1>
+      </div>
     </div>
     {% if payment %}
       {% include "partials/_status_chip.html" with status=payment.status label=payment.get_status_display %}
     {% endif %}
   </div>
 
-  <dl class="row mb-3">
-    <dt class="col-sm-4">Patient</dt>
-    <dd class="col-sm-8">{{ appointment.patient.full_name }}</dd>
-    <dt class="col-sm-4">Sample code</dt>
-    <dd class="col-sm-8 tabular-nums">{{ appointment.sample_code }}</dd>
-    <dt class="col-sm-4">Appointment slot</dt>
+  <dl class="row small mb-4">
+    <dt class="col-sm-4 text-muted">Patient</dt>
+    <dd class="col-sm-8 fw-semibold">{{ appointment.patient.full_name }}</dd>
+    <dt class="col-sm-4 text-muted">Sample code</dt>
+    <dd class="col-sm-8 tabular-nums fw-semibold">{{ appointment.sample_code }}</dd>
+    <dt class="col-sm-4 text-muted">Appointment slot</dt>
     <dd class="col-sm-8">{{ appointment.slot.slot_date|date:"j M Y" }}, {{ appointment.slot.start_time|time:"g:i" }}–{{ appointment.slot.end_time|time:"g:i A" }}</dd>
-    <dt class="col-sm-4">Collection mode</dt>
+    <dt class="col-sm-4 text-muted">Collection mode</dt>
     <dd class="col-sm-8">{{ appointment.get_collection_type_display }}</dd>
     {% if payment %}
-    <dt class="col-sm-4">Payment mode</dt>
+    <dt class="col-sm-4 text-muted">Payment mode</dt>
     <dd class="col-sm-8">{{ payment.get_mode_display }} ({{ payment.get_gateway_method_display }})</dd>
-    <dt class="col-sm-4">Transaction ID</dt>
-    <dd class="col-sm-8 text-monospace small">{{ payment.transaction_ref|default:payment.idempotency_key }}</dd>
+    <dt class="col-sm-4 text-muted">Transaction ID</dt>
+    <dd class="col-sm-8 text-monospace">{{ payment.transaction_ref|default:payment.idempotency_key }}</dd>
     {% if payment.gateway_note %}
-    <dt class="col-sm-4">Payment note</dt>
-    <dd class="col-sm-8 small">{{ payment.gateway_note }}</dd>
+    <dt class="col-sm-4 text-muted">Payment note</dt>
+    <dd class="col-sm-8">{{ payment.gateway_note }}</dd>
     {% endif %}
     {% if payment.paid_at %}
-    <dt class="col-sm-4">Paid at</dt>
+    <dt class="col-sm-4 text-muted">Paid at</dt>
     <dd class="col-sm-8">{{ payment.paid_at|date:"j M Y, g:i A" }}</dd>
     {% endif %}
     {% endif %}
   </dl>
 
-  <h2 class="h5 fw-semibold mb-2">Itemized charges</h2>
-  <ul class="list-group list-group-flush mb-3">
+  <h2 class="h5 fw-bold mb-2">Itemized charges</h2>
+  <ul class="list-group list-group-flush border rounded-3 px-3 mb-4">
     {% for item in appointment.items.all %}
     <li class="list-group-item px-0 d-flex justify-content-between">
       <span>{{ item.item_name }}</span>
-      <span class="price-value">{{ item.formatted_price }}</span>
+      <span class="price-value fw-semibold">{{ item.formatted_price }}</span>
     </li>
     {% endfor %}
-    <li class="list-group-item px-0 d-flex justify-content-between fw-bold">
+    <li class="list-group-item px-0 d-flex justify-content-between fw-bold fs-5 bg-transparent">
       <span>Total</span>
       <span class="price-value text-teal">{{ appointment.formatted_total }}</span>
     </li>

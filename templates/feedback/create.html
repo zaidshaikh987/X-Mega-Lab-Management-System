@@ -2,12 +2,19 @@
 {% load static %}
 {% block title %}Share feedback — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 36rem;">
-  <h1 class="h3 fw-bold mb-1">Share your experience</h1>
-  <p class="text-muted mb-3">Appointment #{{ appointment.pk }} · {{ appointment.slot.slot_date|date:"j M Y" }}</p>
+<div class="card lab-card lab-card-top-teal p-4 p-md-5 mx-auto" style="max-width: 38rem;">
+  <div class="d-flex align-items-start gap-3 mb-4">
+    <span class="lab-icon-badge lab-icon-badge-amber" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9L12 2.5z"/></svg>
+    </span>
+    <div>
+      <h1 class="h3 fw-bold mb-1">Share your experience</h1>
+      <p class="text-muted small mb-0">Appointment #{{ appointment.pk }} · {{ appointment.slot.slot_date|date:"j M Y" }}</p>
+    </div>
+  </div>
   <form method="post" id="feedback-form" data-validate-blur novalidate>
     {% csrf_token %}
-    <div id="star-picker-shell" class="mb-3 d-none">
+    <div id="star-picker-shell" class="p-3 rounded-3 bg-light border mb-3 d-none">
       <p class="form-label fw-semibold mb-2">Tap to rate your visit</p>
       <div class="d-flex flex-wrap align-items-center gap-2 mb-1" id="star-picker-buttons" role="group" aria-label="Star rating">
         {% for val in "12345" %}
@@ -17,15 +24,15 @@
           </svg>
         </button>
         {% endfor %}
-        <span id="star-rating-label" class="small fw-semibold text-teal ms-2" aria-live="polite">5 — Excellent</span>
+        <span id="star-rating-label" class="badge text-bg-light border text-teal fw-semibold ms-2 px-3 py-2" aria-live="polite">5 — Excellent</span>
       </div>
     </div>
     <div id="star-select-wrapper">
       {% include "partials/_form_field.html" with field=form.rating %}
     </div>
     {% include "partials/_form_field.html" with field=form.comments %}
-    <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary">Submit feedback</button>
+    <div class="d-flex gap-2 mt-3">
+      <button type="submit" class="btn btn-primary px-4">Submit feedback</button>
       <a href="{% url 'booking:detail' appointment.pk %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
   </form>

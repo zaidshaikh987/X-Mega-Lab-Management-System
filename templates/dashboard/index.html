@@ -8,14 +8,14 @@
     <p class="text-muted mb-0">Daily bookings, monthly trends, revenue breakdowns, and patient feedback.</p>
   </div>
   <div class="d-flex flex-wrap gap-2">
-    <a href="{% url 'dashboard:patients' %}" class="btn btn-outline-primary">Manage patients</a>
-    <a href="{% url 'dashboard:staff' %}" class="btn btn-outline-primary">Manage staff</a>
-    <a href="{% url 'dashboard:payments' %}" class="btn btn-outline-primary">Payment records</a>
-    <a href="{% url 'dashboard:revenue_export' %}" class="btn btn-outline-success">Export revenue CSV</a>
+    <a href="{% url 'dashboard:patients' %}" class="btn btn-outline-primary btn-sm">Manage patients</a>
+    <a href="{% url 'dashboard:staff' %}" class="btn btn-outline-primary btn-sm">Manage staff</a>
+    <a href="{% url 'dashboard:payments' %}" class="btn btn-outline-primary btn-sm">Payment records</a>
+    <a href="{% url 'dashboard:revenue_export' %}" class="btn btn-outline-success btn-sm">Export revenue CSV</a>
   </div>
 </div>
 
-<form method="get" class="card lab-card p-3 mb-4" data-skeleton-form>
+<form method="get" class="card lab-card p-3 p-md-4 mb-4" data-skeleton-form>
   <div class="row g-2 align-items-end">
     <div class="col-12 col-md-3">
       <label class="form-label fw-semibold" for="dashDate">Bookings date</label>
@@ -45,26 +45,46 @@
 
 <div class="row g-3 mb-4">
   <div class="col-12 col-sm-6 col-lg-3">
-    <div class="card lab-card p-3 h-100">
-      <p class="small text-muted mb-1">Bookings for {{ summary.target_date|date:"j M Y" }}</p>
+    <div class="card lab-card lab-card-top-teal p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="small text-muted fw-semibold">Bookings for {{ summary.target_date|date:"j M Y" }}</span>
+        <span class="lab-icon-badge lab-icon-badge-sm" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </span>
+      </div>
       <p class="h2 fw-bold tabular-nums mb-0">{{ summary.daily_bookings }}</p>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-lg-3">
-    <div class="card lab-card p-3 h-100">
-      <p class="small text-muted mb-1">{{ summary.monthly_label }} bookings</p>
+    <div class="card lab-card lab-card-top-teal p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="small text-muted fw-semibold">{{ summary.monthly_label }} bookings</span>
+        <span class="lab-icon-badge lab-icon-badge-sm" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        </span>
+      </div>
       <p class="h2 fw-bold tabular-nums mb-0">{{ summary.monthly_bookings }}</p>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-lg-3">
-    <div class="card lab-card p-3 h-100">
-      <p class="small text-muted mb-1">{{ summary.monthly_label }} paid revenue</p>
+    <div class="card lab-card lab-card-top-green p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="small text-muted fw-semibold">{{ summary.monthly_label }} paid revenue</span>
+        <span class="lab-icon-badge lab-icon-badge-sm lab-icon-badge-green" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </span>
+      </div>
       <p class="h2 fw-bold price-value text-teal mb-0">{{ summary.formatted_monthly_revenue }}</p>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-lg-3">
-    <div class="card lab-card p-3 h-100">
-      <p class="small text-muted mb-1">All-time paid revenue</p>
+    <div class="card lab-card lab-card-top-green p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="small text-muted fw-semibold">All-time paid revenue</span>
+        <span class="lab-icon-badge lab-icon-badge-sm lab-icon-badge-green" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+        </span>
+      </div>
       <p class="h3 fw-bold price-value text-teal mb-1">{{ summary.formatted_revenue }}</p>
       <p class="small text-muted mb-0">
         Pending: <span class="price-value">{{ summary.formatted_pending_revenue }}</span> ·
@@ -76,9 +96,12 @@
 
 <div class="row g-4 mb-4">
   <div class="col-12 col-lg-7">
-    <div class="card lab-card p-3 h-100">
-      <h2 class="h5 fw-semibold mb-3">14-day booking &amp; revenue trend</h2>
-      <div class="d-flex align-items-end gap-1 border-bottom pb-2 mb-2" style="height: 132px;" aria-label="14-day booking trend bars">
+    <div class="card lab-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0">14-day booking &amp; revenue trend</h2>
+        <span class="lab-meta-pill">Interactive chart</span>
+      </div>
+      <div class="lab-chart-panel d-flex align-items-end gap-1 border-bottom pb-2 mb-2 pt-2" style="height: 148px;" aria-label="14-day booking trend bars">
         {% for pt in summary.daily_trend %}
         <button
           type="button"
@@ -95,23 +118,23 @@
         </button>
         {% endfor %}
       </div>
-      <div class="d-flex justify-content-between small text-muted tabular-nums mb-2">
+      <div class="d-flex justify-content-between small text-muted tabular-nums mb-3">
         <span>{{ summary.daily_trend.0.label }}</span>
         <span>{{ summary.daily_trend.6.label }}</span>
         <span>{{ summary.daily_trend.13.label }}</span>
       </div>
-      <div id="chart-selected-readout" class="p-2 rounded bg-light border small d-flex flex-wrap justify-content-between gap-2" aria-live="polite">
+      <div id="chart-selected-readout" class="p-3 rounded-3 bg-light border small d-flex flex-wrap justify-content-between gap-2" aria-live="polite">
         <span class="text-muted">Tap or focus a day bar to inspect bookings &amp; paid revenue.</span>
-        <span class="fw-semibold tabular-nums" id="chart-selected-value"></span>
+        <span class="fw-bold tabular-nums text-teal" id="chart-selected-value"></span>
       </div>
     </div>
   </div>
 
   <div class="col-12 col-lg-5">
-    <div class="card lab-card p-3 h-100">
-      <h2 class="h5 fw-semibold mb-3">6-month revenue &amp; booking summary</h2>
-      <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
+    <div class="card lab-card p-3 p-md-4 h-100">
+      <h2 class="h5 fw-bold mb-3">6-month revenue &amp; booking summary</h2>
+      <div class="table-responsive border rounded-3">
+        <table class="table lab-table-modern table-sm align-middle mb-0">
           <thead>
             <tr>
               <th>Month</th>
@@ -122,9 +145,9 @@
           <tbody>
             {% for row in summary.monthly_trend %}
             <tr>
-              <td>{{ row.label }}</td>
+              <td class="fw-semibold">{{ row.label }}</td>
               <td class="text-end tabular-nums">{{ row.bookings }}</td>
-              <td class="text-end price-value fw-semibold">{{ row.formatted_revenue }}</td>
+              <td class="text-end price-value fw-semibold text-teal">{{ row.formatted_revenue }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -136,26 +159,26 @@
 
 <div class="row g-4 mb-4">
   <div class="col-12 col-md-6">
-    <div class="card lab-card p-3 h-100">
-      <h2 class="h5 fw-semibold mb-3">Revenue by payment mode</h2>
+    <div class="card lab-card p-3 p-md-4 h-100">
+      <h2 class="h5 fw-bold mb-3">Revenue by payment mode</h2>
       <ul class="list-group list-group-flush">
         {% for row in summary.revenue_by_mode %}
         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-          <span>{{ row.label }} ({{ row.count }})</span>
-          <span class="price-value fw-semibold">{{ row.formatted_amount }}</span>
+          <span>{{ row.label }} <span class="badge text-bg-light border tabular-nums ms-1">{{ row.count }}</span></span>
+          <span class="price-value fw-bold text-teal">{{ row.formatted_amount }}</span>
         </li>
         {% endfor %}
       </ul>
     </div>
   </div>
   <div class="col-12 col-md-6">
-    <div class="card lab-card p-3 h-100">
-      <h2 class="h5 fw-semibold mb-3">Collection mode mix</h2>
+    <div class="card lab-card p-3 p-md-4 h-100">
+      <h2 class="h5 fw-bold mb-3">Collection mode mix</h2>
       <ul class="list-group list-group-flush">
         {% for row in summary.collection_mix %}
         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-          <span>{{ row.label }} ({{ row.count }})</span>
-          <span class="price-value fw-semibold">{{ row.formatted_amount }}</span>
+          <span>{{ row.label }} <span class="badge text-bg-light border tabular-nums ms-1">{{ row.count }}</span></span>
+          <span class="price-value fw-bold text-teal">{{ row.formatted_amount }}</span>
         </li>
         {% endfor %}
       </ul>
@@ -165,11 +188,11 @@
 
 <div class="row g-4">
   <div class="col-12 col-lg-5">
-    <div class="card lab-card p-3 h-100">
-      <h2 class="h5 fw-semibold mb-3">Top 10 booked tests</h2>
+    <div class="card lab-card p-3 p-md-4 h-100">
+      <h2 class="h5 fw-bold mb-3">Top 10 booked tests</h2>
       {% if summary.top_tests %}
-      <div class="table-responsive mb-3">
-        <table class="table align-middle mb-0">
+      <div class="table-responsive border rounded-3 mb-3">
+        <table class="table lab-table-modern align-middle mb-0">
           <thead>
             <tr>
               <th>Test (direct + package)</th>
@@ -179,8 +202,8 @@
           <tbody>
             {% for row in summary.top_tests %}
             <tr>
-              <td>{{ row.name }}</td>
-              <td class="text-end tabular-nums fw-semibold">{{ row.booking_count }}</td>
+              <td class="fw-semibold">{{ row.name }}</td>
+              <td class="text-end tabular-nums fw-bold text-teal">{{ row.booking_count }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -192,12 +215,12 @@
       {% endif %}
 
       {% if summary.top_packages %}
-      <h3 class="h6 fw-semibold mb-2 pt-2 border-top">Popular health packages</h3>
+      <h3 class="h6 fw-bold mb-2 pt-3 border-top">Popular health packages</h3>
       <ul class="list-group list-group-flush">
         {% for pkg in summary.top_packages %}
         <li class="list-group-item px-0 d-flex justify-content-between">
           <span>{{ pkg.name }}</span>
-          <span class="tabular-nums fw-semibold">{{ pkg.booking_count }}</span>
+          <span class="tabular-nums fw-bold text-teal">{{ pkg.booking_count }}</span>
         </li>
         {% endfor %}
       </ul>
@@ -206,17 +229,17 @@
   </div>
 
   <div class="col-12 col-lg-7">
-    <div class="card lab-card p-3 h-100">
-      <h2 class="h5 fw-semibold mb-3">Patient feedback</h2>
+    <div class="card lab-card p-3 p-md-4 h-100">
+      <h2 class="h5 fw-bold mb-3">Patient feedback</h2>
       {% if summary.feedback_items %}
-      <div class="list-group list-group-flush">
+      <div class="d-grid gap-2">
         {% for item in summary.feedback_items %}
-        <div class="list-group-item px-0">
+        <div class="p-3 rounded-3 bg-light border">
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="fw-semibold">{{ item.appointment.patient.full_name }}</span>
-            <span class="badge text-bg-light border">Rating: {{ item.rating }}/5</span>
+            <span class="fw-bold">{{ item.appointment.patient.full_name }}</span>
+            <span class="lab-meta-pill lab-meta-pill-fast tabular-nums">Rating: {{ item.rating }}/5</span>
           </div>
-          <p class="mb-0 small">{{ item.comments|default:"No written comments." }}</p>
+          <p class="mb-0 small text-muted">{{ item.comments|default:"No written comments." }}</p>
         </div>
         {% endfor %}
       </div>

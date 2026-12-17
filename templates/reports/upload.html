@@ -2,11 +2,16 @@
 {% load static %}
 {% block title %}Upload report for Appointment #{{ appointment.pk }} — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 56rem;">
-  <h1 class="h3 fw-bold mb-1">Publish diagnostic report</h1>
-  <p class="text-muted mb-3">
-    Appointment #{{ appointment.pk }} · {{ appointment.sample_code }} · {{ appointment.patient.full_name }}
-  </p>
+<div class="card lab-card lab-card-top-teal p-4 p-md-5 mx-auto" style="max-width: 58rem;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 border-bottom mb-4">
+    <div>
+      <span class="lab-meta-pill tabular-nums mb-2">{{ appointment.sample_code }}</span>
+      <h1 class="h3 fw-bold mb-1">Publish diagnostic report</h1>
+      <p class="text-muted small mb-0">Appointment #{{ appointment.pk }} · {{ appointment.patient.full_name }}</p>
+    </div>
+    <a href="{% url 'staff:queue' %}" class="btn btn-outline-secondary btn-sm">Back to queue</a>
+  </div>
+
   {% if existing_report %}
   <div class="alert alert-info">
     A report is already attached. Saving updates the report file and structured results.
@@ -16,9 +21,9 @@
     {% csrf_token %}
     {% include "partials/_form_field.html" with field=form.file %}
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-3">
       <div>
-        <h2 class="h5 fw-semibold mb-0">Structured test results &amp; reference ranges</h2>
+        <h2 class="h5 fw-bold mb-0">Structured test results &amp; reference ranges</h2>
         <p class="small text-muted mb-0">
           Enter laboratory measurements below. If no file is uploaded above, CityLab generates a downloadable A4 PDF automatically.
         </p>
@@ -39,8 +44,8 @@
     {% if param_formset.non_form_errors %}
     <div class="alert alert-danger" role="alert">{{ param_formset.non_form_errors }}</div>
     {% endif %}
-    <div class="table-responsive mb-3">
-      <table class="table align-middle" id="report-param-table">
+    <div class="table-responsive border rounded-3 mb-4">
+      <table class="table lab-table-modern align-middle mb-0" id="report-param-table">
         <thead>
           <tr>
             <th>Test</th>
@@ -83,7 +88,7 @@
     </template>
 
     <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary">Publish report</button>
+      <button type="submit" class="btn btn-primary px-4">Publish report</button>
       <a href="{% url 'staff:queue' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
   </form>

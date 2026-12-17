@@ -5,14 +5,19 @@
 
 {% if user.is_authenticated and user.role == "PATIENT" %}
   {% if ready_appointment %}
-  <div class="card lab-card p-3 p-md-4 mb-4 border-success bg-white">
+  <div class="card lab-card lab-card-top-green p-3 p-md-4 mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-      <div>
-        <span class="status-chip status-report_ready mb-2">Report ready</span>
-        <h2 class="h4 fw-bold mb-1">Your report for Appointment #{{ ready_appointment.pk }} is ready</h2>
-        <p class="text-muted small mb-0">
-          Sample {{ ready_appointment.sample_code }} · {{ ready_appointment.slot.slot_date|date:"j M Y" }}
-        </p>
+      <div class="d-flex align-items-start gap-3">
+        <span class="lab-icon-badge lab-icon-badge-green" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+        </span>
+        <div>
+          <span class="status-chip status-report_ready mb-2">Report ready</span>
+          <h2 class="h4 fw-bold mb-1">Your report for Appointment #{{ ready_appointment.pk }} is ready</h2>
+          <p class="text-muted small mb-0 tabular-nums">
+            Sample {{ ready_appointment.sample_code }} · {{ ready_appointment.slot.slot_date|date:"j M Y" }}
+          </p>
+        </div>
       </div>
       <div class="d-flex flex-wrap gap-2">
         <a href="{% url 'reports:download' ready_appointment.report.pk %}" class="btn btn-success">Download lab report</a>
@@ -21,16 +26,21 @@
     </div>
   </div>
   {% elif next_appointment %}
-  <div class="card lab-card p-3 p-md-4 mb-4 border-primary bg-white">
+  <div class="card lab-card lab-card-top-teal p-3 p-md-4 mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-      <div>
-        {% include "partials/_status_chip.html" with status=next_appointment.status label=next_appointment.get_status_display %}
-        <h2 class="h4 fw-bold mt-2 mb-1">Upcoming visit — Appointment #{{ next_appointment.pk }}</h2>
-        <p class="text-muted small mb-0">
-          {{ next_appointment.get_collection_type_display }} · {{ next_appointment.slot.slot_date|date:"j M Y" }},
-          {{ next_appointment.slot.start_time|time:"g:i" }}–{{ next_appointment.slot.end_time|time:"g:i A" }}
-          {% if next_appointment.assigned_staff %} · Phlebotomist: {{ next_appointment.assigned_staff.designation }}{% endif %}
-        </p>
+      <div class="d-flex align-items-start gap-3">
+        <span class="lab-icon-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </span>
+        <div>
+          {% include "partials/_status_chip.html" with status=next_appointment.status label=next_appointment.get_status_display %}
+          <h2 class="h4 fw-bold mt-2 mb-1">Upcoming visit — Appointment #{{ next_appointment.pk }}</h2>
+          <p class="text-muted small mb-0">
+            {{ next_appointment.get_collection_type_display }} · {{ next_appointment.slot.slot_date|date:"j M Y" }},
+            {{ next_appointment.slot.start_time|time:"g:i" }}–{{ next_appointment.slot.end_time|time:"g:i A" }}
+            {% if next_appointment.assigned_staff %} · Phlebotomist: {{ next_appointment.assigned_staff.designation }}{% endif %}
+          </p>
+        </div>
       </div>
       <div class="d-flex flex-wrap gap-2">
         <a href="{% url 'booking:track' next_appointment.tracking_token %}" class="btn btn-primary">Live sample tracker</a>
@@ -41,19 +51,24 @@
   {% endif %}
 {% endif %}
 
-<section class="lab-hero p-4 p-md-5 mb-4">
+<section class="lab-hero p-4 p-md-5 mb-5">
   <div class="row align-items-center g-4">
     <div class="col-lg-8">
-      <p class="text-uppercase fw-semibold small text-teal mb-2">CityLab Diagnostics Front Desk</p>
-      <h1 class="h2 fw-bold mb-2">Book blood tests and checkups in minutes.</h1>
-      <p class="text-muted mb-3">Clear pricing, 30-minute lab or home phlebotomist windows, and downloadable PDF reports.</p>
-      <form method="get" action="{% url 'catalog:list' %}" class="row g-2 mb-3">
-        <div class="col-12 col-sm-8">
-          <label class="visually-hidden" for="homeSearchInput">Search tests or packages</label>
-          <input id="homeSearchInput" type="search" name="q" class="form-control form-control-lg" placeholder="Search CBC, HbA1c, Thyroid, Lipid...">
-        </div>
-        <div class="col-12 col-sm-4">
-          <button type="submit" class="btn btn-primary btn-lg w-100">Find tests</button>
+      <span class="lab-eyebrow mb-3">CityLab Diagnostics Front Desk</span>
+      <h1 class="display-6 fw-bold mb-2 text-dark">Book blood tests and checkups in minutes.</h1>
+      <p class="text-muted mb-4">Transparent pricing, 30-minute lab or home phlebotomist windows, and downloadable PDF reports.</p>
+      <form method="get" action="{% url 'catalog:list' %}" class="lab-hero-search mb-3">
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-sm-8">
+            <label class="visually-hidden" for="homeSearchInput">Search tests or packages</label>
+            <input id="homeSearchInput" type="search" name="q" class="form-control border-0 shadow-none" placeholder="Search CBC, HbA1c, Thyroid, Lipid...">
+          </div>
+          <div class="col-12 col-sm-4">
+            <button type="submit" class="btn btn-primary w-100">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>Find tests</span>
+            </button>
+          </div>
         </div>
       </form>
       <div class="d-flex flex-wrap gap-2">
@@ -65,37 +80,47 @@
       </div>
     </div>
     <div class="col-lg-4">
-      <div class="card lab-card p-3">
-        <h2 class="h6 fw-bold mb-2 text-teal">How booking works</h2>
-        <ol class="small text-muted mb-0 ps-3 d-grid gap-2">
-          <li>Select tests or bundled panels with upfront INR pricing.</li>
-          <li>Pick a 30-minute lab window or home collection ETA.</li>
-          <li>Track sample status via QR and download your PDF report.</li>
-        </ol>
+      <div class="card lab-card p-3 p-md-4 border-0">
+        <h2 class="h6 fw-bold mb-3 text-teal">How booking works</h2>
+        <div class="lab-step-guide-item">
+          <span class="lab-icon-badge lab-icon-badge-sm fw-bold" aria-hidden="true">1</span>
+          <span class="small text-muted">Pick individual tests or bundled checkups with upfront INR pricing.</span>
+        </div>
+        <div class="lab-step-guide-item">
+          <span class="lab-icon-badge lab-icon-badge-sm fw-bold" aria-hidden="true">2</span>
+          <span class="small text-muted">Select a 30-minute lab slot or doorstep phlebotomist visit.</span>
+        </div>
+        <div class="lab-step-guide-item">
+          <span class="lab-icon-badge lab-icon-badge-sm fw-bold" aria-hidden="true">3</span>
+          <span class="small text-muted">Track sample progress via QR code and download your PDF report.</span>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
 {% if featured_packages %}
-<section class="mb-4">
+<section class="mb-5">
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h4 fw-bold mb-0">Popular health packages</h2>
-    <a href="{% url 'catalog:list' %}#packages" class="small fw-semibold text-decoration-none">See all packages</a>
+    <div>
+      <h2 class="h4 fw-bold mb-0">Popular health packages</h2>
+      <p class="small text-muted mb-0">Bundled multi-parameter panels at a single transparent fee.</p>
+    </div>
+    <a href="{% url 'catalog:list' %}#packages" class="btn btn-outline-primary btn-sm">See all packages</a>
   </div>
   <div class="row g-3">
     {% for pkg in featured_packages %}
     <div class="col-12 col-md-4">
-      <div class="card lab-card lab-card-interactive h-100 p-3 d-flex flex-column justify-content-between">
+      <div class="card lab-card lab-card-interactive lab-card-top-teal h-100 p-3 p-md-4 d-flex flex-column justify-content-between">
         <div>
           <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-            <h3 class="h5 fw-semibold mb-0">{{ pkg.name }}</h3>
-            <span class="badge text-bg-light border tabular-nums">{{ pkg.tests.count }} tests</span>
+            <h3 class="h5 fw-bold mb-0">{{ pkg.name }}</h3>
+            <span class="lab-meta-pill tabular-nums">{{ pkg.tests.count }} tests</span>
           </div>
           <p class="small text-muted mb-3">{{ pkg.description|default:"Routine preventive diagnostic screening." }}</p>
         </div>
-        <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
-          <span class="price-value fw-bold text-teal">{{ pkg.formatted_price }}</span>
+        <div class="d-flex justify-content-between align-items-center pt-3 border-top gap-2">
+          <span class="price-value fs-5 fw-bold text-teal">{{ pkg.formatted_price }}</span>
           <div class="d-flex gap-2">
             {% if user.is_authenticated and user.role == "PATIENT" %}
             <form method="post" action="{% url 'booking:cart_add' %}">
@@ -117,23 +142,31 @@
 {% if featured_tests %}
 <section>
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h4 fw-bold mb-0">Common diagnostic tests</h2>
-    <a href="{% url 'catalog:list' %}" class="small fw-semibold text-decoration-none">Browse full catalog</a>
+    <div>
+      <h2 class="h4 fw-bold mb-0">Common diagnostic tests</h2>
+      <p class="small text-muted mb-0">Individual tests with sample requirements and turnaround times.</p>
+    </div>
+    <a href="{% url 'catalog:list' %}" class="btn btn-outline-primary btn-sm">Browse full catalog</a>
   </div>
   <div class="row g-3">
     {% for test in featured_tests %}
     <div class="col-12 col-md-6 col-lg-4">
-      <div class="card lab-card lab-card-interactive h-100 p-3 d-flex flex-column justify-content-between">
+      <div class="card lab-card lab-card-interactive h-100 p-3 p-md-4 d-flex flex-column justify-content-between">
         <div>
-          <h3 class="h5 fw-semibold mb-1">{{ test.name }}</h3>
-          <p class="small text-muted mb-2">{{ test.category }} · {{ test.sample_type }} sample</p>
-          <p class="small mb-3">
-            {% if test.fasting_required %}Fasting required{% if test.fasting_hours %} ({{ test.fasting_hours }}h){% endif %}{% else %}No fasting needed{% endif %}
-            · Report in {{ test.report_time }}
-          </p>
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h3 class="h5 fw-bold mb-0">{{ test.name }}</h3>
+            <span class="lab-meta-pill">{{ test.category }}</span>
+          </div>
+          <div class="d-flex flex-wrap gap-1 mb-3">
+            <span class="lab-meta-pill">{{ test.sample_type }} sample</span>
+            <span class="lab-meta-pill">{{ test.report_time }}</span>
+            <span class="lab-meta-pill {% if test.fasting_required %}lab-meta-pill-fast{% else %}lab-meta-pill-clear{% endif %}">
+              {% if test.fasting_required %}Fasting{% if test.fasting_hours %} {{ test.fasting_hours }}h{% endif %}{% else %}No fasting{% endif %}
+            </span>
+          </div>
         </div>
-        <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
-          <span class="price-value fw-bold">{{ test.formatted_price }}</span>
+        <div class="d-flex justify-content-between align-items-center pt-3 border-top gap-2">
+          <span class="price-value fs-5 fw-bold text-teal">{{ test.formatted_price }}</span>
           <a href="{% url 'catalog:test_detail' test.pk %}" class="btn btn-outline-primary btn-sm">View test</a>
         </div>
       </div>

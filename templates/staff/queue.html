@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Staff console — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
   <div>
     <h1 class="h3 fw-bold mb-1">Staff appointment queue</h1>
     <p class="text-muted mb-0">Confirm bookings, dispatch home collection, track QR samples, and update stages.</p>
@@ -16,7 +16,7 @@
   </div>
 </div>
 
-<form method="get" class="card lab-card p-3 mb-3" data-skeleton-form>
+<form method="get" class="card lab-card p-3 p-md-4 mb-4" data-skeleton-form>
   <div class="row g-2 align-items-end">
     <div class="col-12 col-md-4">
       <label class="form-label fw-semibold" for="staffDate">Filter by date</label>
@@ -44,44 +44,44 @@
 {% if appointments %}
 <div class="row g-2 mb-3" id="staff-kpi-bar" aria-label="Queue stage summary">
   <div class="col-6 col-md-2">
-    <button type="button" class="lab-staff-kpi is-active w-100 p-2" data-quick-filter="ALL">
+    <button type="button" class="lab-staff-kpi is-active w-100 p-3 shadow-sm" data-quick-filter="ALL">
       <div class="small text-muted">Total</div>
-      <div class="h5 fw-bold tabular-nums mb-0">{{ queue_counts.total }}</div>
+      <div class="h4 fw-bold tabular-nums mb-0">{{ queue_counts.total }}</div>
     </button>
   </div>
   <div class="col-6 col-md-2">
-    <button type="button" class="lab-staff-kpi w-100 p-2" data-quick-filter="BOOKED">
+    <button type="button" class="lab-staff-kpi w-100 p-3 shadow-sm" data-quick-filter="BOOKED">
       <div class="small text-muted">Booked</div>
-      <div class="h5 fw-bold tabular-nums mb-0">{{ queue_counts.booked }}</div>
+      <div class="h4 fw-bold tabular-nums mb-0">{{ queue_counts.booked }}</div>
     </button>
   </div>
   <div class="col-6 col-md-2">
-    <button type="button" class="lab-staff-kpi w-100 p-2" data-quick-filter="CONFIRMED">
+    <button type="button" class="lab-staff-kpi w-100 p-3 shadow-sm" data-quick-filter="CONFIRMED">
       <div class="small text-muted">Confirmed</div>
-      <div class="h5 fw-bold tabular-nums mb-0">{{ queue_counts.confirmed }}</div>
+      <div class="h4 fw-bold tabular-nums mb-0">{{ queue_counts.confirmed }}</div>
     </button>
   </div>
   <div class="col-6 col-md-2">
-    <button type="button" class="lab-staff-kpi w-100 p-2" data-quick-filter="PROCESSING">
+    <button type="button" class="lab-staff-kpi w-100 p-3 shadow-sm" data-quick-filter="PROCESSING">
       <div class="small text-muted">Processing</div>
-      <div class="h5 fw-bold tabular-nums mb-0">{{ queue_counts.processing }}</div>
+      <div class="h4 fw-bold tabular-nums mb-0">{{ queue_counts.processing }}</div>
     </button>
   </div>
   <div class="col-6 col-md-2">
-    <button type="button" class="lab-staff-kpi w-100 p-2" data-quick-filter="REPORT_READY">
+    <button type="button" class="lab-staff-kpi w-100 p-3 shadow-sm" data-quick-filter="REPORT_READY">
       <div class="small text-muted">Report ready</div>
-      <div class="h5 fw-bold tabular-nums mb-0">{{ queue_counts.ready }}</div>
+      <div class="h4 fw-bold tabular-nums mb-0">{{ queue_counts.ready }}</div>
     </button>
   </div>
   <div class="col-6 col-md-2">
-    <button type="button" class="lab-staff-kpi w-100 p-2" data-quick-filter="HOME">
+    <button type="button" class="lab-staff-kpi w-100 p-3 shadow-sm" data-quick-filter="HOME">
       <div class="small text-muted">Home visits</div>
-      <div class="h5 fw-bold tabular-nums mb-0">{{ queue_counts.home }}</div>
+      <div class="h4 fw-bold tabular-nums mb-0">{{ queue_counts.home }}</div>
     </button>
   </div>
 </div>
 
-<div class="card lab-card p-3 mb-3">
+<div class="card lab-card p-3 mb-4">
   <div class="row g-2 align-items-center">
     <div class="col-12 col-md-5">
       <label class="visually-hidden" for="staff-queue-search">Quick search queue</label>
@@ -93,7 +93,7 @@
       <button type="button" class="btn btn-outline-secondary btn-sm" data-quick-filter="CONFIRMED" aria-pressed="false">Confirmed</button>
       <button type="button" class="btn btn-outline-secondary btn-sm" data-quick-filter="PROCESSING" aria-pressed="false">Processing</button>
       <button type="button" class="btn btn-outline-secondary btn-sm" data-quick-filter="HOME" aria-pressed="false">Home visits</button>
-      <span id="staff-queue-count" class="small text-muted tabular-nums ms-2" aria-live="polite">{{ appointments|length }} shown</span>
+      <span id="staff-queue-count" class="badge text-bg-light border text-muted tabular-nums ms-2" aria-live="polite">{{ appointments|length }} shown</span>
     </div>
   </div>
 </div>
@@ -107,25 +107,25 @@
     data-appt-collection="{{ appt.collection_type }}"
     data-appt-search="{{ appt.sample_code|lower }} {{ appt.patient.full_name|lower }} {{ appt.patient.user.mobile }} {{ appt.pk }}"
   >
-    <div class="card lab-card p-3">
+    <div class="card lab-card lab-card-interactive p-3 p-md-4">
       <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-        <div>
-          <a href="{% url 'booking:detail' appt.pk %}" class="fw-bold text-decoration-none">Appointment #{{ appt.pk }}</a>
-          <span class="badge text-bg-light border tabular-nums ms-2">{{ appt.sample_code }}</span>
-          <span class="ms-2 fw-semibold">{{ appt.patient.full_name }}</span>
-          <span class="text-muted ms-2">{{ appt.patient.user.mobile }}</span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a href="{% url 'booking:detail' appt.pk %}" class="fw-bold fs-6 text-decoration-none text-dark">Appointment #{{ appt.pk }}</a>
+          <span class="lab-meta-pill tabular-nums">{{ appt.sample_code }}</span>
+          <span class="fw-semibold">{{ appt.patient.full_name }}</span>
+          <span class="text-muted small">{{ appt.patient.user.mobile }}</span>
         </div>
         {% include "partials/_status_chip.html" with status=appt.status label=appt.get_status_display %}
       </div>
 
-      <p class="small text-muted mb-2">
+      <p class="small text-muted mb-3">
         {{ appt.slot.slot_date|date:"j M Y" }} · {{ appt.slot.start_time|time:"g:i" }}–{{ appt.slot.end_time|time:"g:i A" }} · {{ appt.get_collection_type_display }}
         {% if appt.address %} · {{ appt.address }}{% endif %}
         {% if appt.assigned_staff %} · Phlebotomist: {{ appt.assigned_staff.designation }}{% endif %}
         {% if appt.estimated_arrival %} (ETA {{ appt.estimated_arrival|date:"j M Y, g:i A" }}){% endif %}
       </p>
 
-      <div class="mb-2">
+      <div class="mb-3">
         <button
           type="button"
           class="btn btn-outline-secondary btn-sm"
@@ -135,15 +135,15 @@
           aria-controls="appt-items-{{ appt.pk }}"
         >Tests &amp; notes ({{ appt.items.all|length }})</button>
         <div class="collapse mt-2" id="appt-items-{{ appt.pk }}">
-          <div class="p-2 rounded bg-light border small">
+          <div class="p-3 rounded-3 bg-light border small">
             <div><strong>Items:</strong> {% for item in appt.items.all %}{{ item.item_name }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</div>
             {% if appt.notes %}<div class="mt-1"><strong>Notes:</strong> {{ appt.notes }}</div>{% endif %}
           </div>
         </div>
       </div>
 
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
-        <span class="price-value fw-semibold">{{ appt.formatted_total }}</span>
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
+        <span class="price-value fs-5 fw-bold text-teal">{{ appt.formatted_total }}</span>
         <div class="d-flex flex-wrap gap-2">
           <a href="{% url 'booking:track' appt.tracking_token %}" class="btn btn-outline-secondary btn-sm">Track QR</a>
           {% if appt.collection_type == "HOME_COLLECTION" and appt.status != "COMPLETED" and appt.status != "CANCELLED" %}
@@ -199,7 +199,7 @@
   <p class="mb-0 text-muted">No appointments in this view match your quick filter.</p>
 </div>
 {% else %}
-<div class="card lab-card p-4 text-center">
+<div class="card lab-card p-5 text-center">
   <p class="mb-3">No appointments match the selected filters.</p>
   <div><a href="{% url 'staff:queue' %}?all=1" class="btn btn-outline-primary">Show all dates</a></div>
 </div>

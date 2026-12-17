@@ -1,32 +1,36 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h2 class="h4 fw-semibold mb-0">Diagnostic tests <span class="badge text-bg-light border tabular-nums ms-1">{{ tests|length }}</span></h2>
+  <h2 class="h4 fw-bold mb-0">Diagnostic tests <span class="badge text-bg-light border tabular-nums ms-1">{{ tests|length }}</span></h2>
   {% if has_filters %}
   <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary btn-sm" data-catalog-reset>Clear filters</a>
   {% endif %}
 </div>
 
 {% if tests %}
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-5">
   {% for test in tests %}
   <div class="col-12 col-md-6 col-lg-4">
-    <div class="card lab-card lab-card-interactive h-100 p-3 d-flex flex-column justify-content-between">
+    <div class="card lab-card lab-card-interactive h-100 p-3 p-md-4 d-flex flex-column justify-content-between">
       <div>
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-          <h3 class="h5 fw-semibold mb-0">
+          <h3 class="h5 fw-bold mb-0">
             <a href="{% url 'catalog:test_detail' test.pk %}" class="text-decoration-none text-dark">{{ test.name }}</a>
           </h3>
           {% if not test.is_active %}
           <span class="badge text-bg-secondary">Inactive</span>
+          {% else %}
+          <span class="lab-meta-pill">{{ test.category }}</span>
           {% endif %}
         </div>
-        <p class="small text-muted mb-2">{{ test.category }} · {{ test.sample_type }} sample</p>
-        <p class="small mb-3">
-          {% if test.fasting_required %}Fasting required{% if test.fasting_hours %} ({{ test.fasting_hours }} hours){% endif %}{% else %}No fasting needed{% endif %}
-          · Report in {{ test.report_time }}
-        </p>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          <span class="lab-meta-pill">{{ test.sample_type }} sample</span>
+          <span class="lab-meta-pill">Report in {{ test.report_time }}</span>
+          <span class="lab-meta-pill {% if test.fasting_required %}lab-meta-pill-fast{% else %}lab-meta-pill-clear{% endif %}">
+            {% if test.fasting_required %}Fasting required{% if test.fasting_hours %} ({{ test.fasting_hours }} hours){% endif %}{% else %}No fasting needed{% endif %}
+          </span>
+        </div>
       </div>
-      <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
-        <span class="price-value fw-bold">{{ test.formatted_price }}</span>
+      <div class="d-flex justify-content-between align-items-center pt-3 border-top gap-2">
+        <span class="price-value fs-5 fw-bold text-teal">{{ test.formatted_price }}</span>
         <div class="d-flex gap-2">
           {% if user.is_authenticated and user.role == "PATIENT" %}
           <form method="post" action="{% url 'booking:cart_add' %}" data-cart-form data-item-kind="test" data-item-id="{{ test.pk }}">
@@ -67,19 +71,19 @@
 </div>
 {% endif %}
 
-<h2 id="packages" class="h4 fw-semibold mb-3">Health packages <span class="badge text-bg-light border tabular-nums ms-1">{{ packages|length }}</span></h2>
+<h2 id="packages" class="h4 fw-bold mb-3">Health packages <span class="badge text-bg-light border tabular-nums ms-1">{{ packages|length }}</span></h2>
 {% if packages %}
 <div class="row g-3">
   {% for pkg in packages %}
   <div class="col-12 col-md-6">
-    <div class="card lab-card lab-card-interactive h-100 p-3 d-flex flex-column justify-content-between">
+    <div class="card lab-card lab-card-interactive lab-card-top-teal h-100 p-3 p-md-4 d-flex flex-column justify-content-between">
       <div>
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-          <h3 class="h5 fw-semibold mb-0">
+          <h3 class="h5 fw-bold mb-0">
             <a href="{% url 'catalog:package_detail' pkg.pk %}" class="text-decoration-none text-dark">{{ pkg.name }}</a>
           </h3>
           <div class="d-flex align-items-center gap-1">
-            <span class="badge text-bg-light border tabular-nums">{{ pkg.tests.count }} tests</span>
+            <span class="lab-meta-pill tabular-nums">{{ pkg.tests.count }} tests</span>
             {% if not pkg.is_active %}
             <span class="badge text-bg-secondary">Inactive</span>
             {% endif %}
@@ -93,8 +97,8 @@
         </p>
         {% endif %}
       </div>
-      <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
-        <span class="price-value fw-bold">{{ pkg.formatted_price }}</span>
+      <div class="d-flex justify-content-between align-items-center pt-3 border-top gap-2">
+        <span class="price-value fs-5 fw-bold text-teal">{{ pkg.formatted_price }}</span>
         <div class="d-flex gap-2">
           {% if user.is_authenticated and user.role == "PATIENT" %}
           <form method="post" action="{% url 'booking:cart_add' %}" data-cart-form data-item-kind="package" data-item-id="{{ pkg.pk }}">

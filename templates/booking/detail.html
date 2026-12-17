@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Appointment #{{ appointment.pk }} — CityLab Diagnostics{% endblock %}
 {% block content %}
-<div class="card lab-card p-4 mx-auto" style="max-width: 52rem;">
-  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+<div class="card lab-card lab-card-top-teal p-4 p-md-5 mx-auto" style="max-width: 54rem;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 border-bottom mb-4">
     <div>
+      <span class="lab-meta-pill tabular-nums mb-2">{{ appointment.sample_code }}</span>
       <h1 class="h3 fw-bold mb-1">Appointment #{{ appointment.pk }}</h1>
-      <p class="text-muted mb-0">
+      <p class="text-muted small mb-0">
         {{ appointment.get_collection_type_display }} — {{ appointment.slot.slot_date|date:"j M Y" }},
         {{ appointment.slot.start_time|time:"g:i" }}–{{ appointment.slot.end_time|time:"g:i A" }}
       </p>
@@ -19,25 +20,28 @@
 
   {% include "booking/_sample_lifecycle.html" %}
 
-  <h2 class="h5 fw-semibold mb-2">Booked tests &amp; packages</h2>
-  <ul class="list-group list-group-flush mb-3">
+  <h2 class="h5 fw-bold mb-2">Booked tests &amp; packages</h2>
+  <ul class="list-group list-group-flush border rounded-3 px-3 mb-4">
     {% for item in appointment.items.all %}
     <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
       <span>{{ item.item_name }}</span>
-      <span class="price-value">{{ item.formatted_price }}</span>
+      <span class="price-value fw-semibold">{{ item.formatted_price }}</span>
     </li>
     {% endfor %}
-    <li class="list-group-item px-0 d-flex justify-content-between align-items-center fw-bold">
+    <li class="list-group-item px-0 d-flex justify-content-between align-items-center fw-bold fs-5 bg-transparent">
       <span>Total</span>
       <span class="price-value text-teal">{{ appointment.formatted_total }}</span>
     </li>
   </ul>
 
   {% if structured_parameters %}
-  <div id="results" class="mb-3">
-    <h2 class="h5 fw-semibold mb-2">Structured test results</h2>
-    <div class="table-responsive">
-      <table class="table table-sm align-middle mb-1">
+  <div id="results" class="mb-4 p-3 p-md-4 rounded-3 bg-light border">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="h5 fw-bold mb-0">Structured test results</h2>
+      <span class="lab-meta-pill lab-meta-pill-clear">Reference range bars</span>
+    </div>
+    <div class="table-responsive bg-white rounded-3 border">
+      <table class="table lab-table-modern table-sm align-middle mb-0">
         <thead>
           <tr>
             <th>Test</th>
@@ -50,9 +54,9 @@
         <tbody>
           {% for param in structured_parameters %}
           <tr>
-            <td>{{ param.test_name }}</td>
+            <td class="fw-semibold">{{ param.test_name }}</td>
             <td>{{ param.parameter_name }}</td>
-            <td class="fw-semibold tabular-nums">{{ param.observed_value }}{% if param.unit %} {{ param.unit }}{% endif %}</td>
+            <td class="fw-bold tabular-nums text-dark">{{ param.observed_value }}{% if param.unit %} {{ param.unit }}{% endif %}</td>
             <td class="text-muted small">{{ param.reference_range }}</td>
             <td>
               {% if param.has_gauge %}
@@ -70,11 +74,11 @@
         </tbody>
       </table>
     </div>
-    <p class="small text-muted mb-0">Please discuss these laboratory measurements with your clinician.</p>
+    <p class="small text-muted mt-2 mb-0">Please discuss these laboratory measurements with your clinician.</p>
   </div>
   {% endif %}
 
-  <div class="d-flex flex-wrap gap-2">
+  <div class="d-flex flex-wrap gap-2 pt-3 border-top">
     {% if appointment.report %}
       <a href="{% url 'reports:download' appointment.report.pk %}?inline=1" target="_blank" rel="noopener" class="btn btn-outline-success">View report</a>
       <a href="{% url 'reports:download' appointment.report.pk %}" class="btn btn-success">Download lab report</a>

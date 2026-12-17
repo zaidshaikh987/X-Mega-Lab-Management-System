@@ -1,8 +1,8 @@
-<div class="row g-3 mt-1 mb-3">
+<div class="row g-3 mt-1 mb-4">
   <div class="col-12 col-md-4">
-    <div class="p-3 rounded bg-light border text-center h-100 d-flex flex-column justify-content-center align-items-center">
-      <div class="lab-qr-box mb-2" aria-label="Sample tracking QR code">{{ qr_svg|safe }}</div>
-      <p class="small fw-semibold mb-1 tabular-nums">{{ appointment.sample_code }}</p>
+    <div class="p-3 p-md-4 rounded-3 bg-light border text-center h-100 d-flex flex-column justify-content-center align-items-center">
+      <div class="lab-qr-box mb-2 shadow-sm" aria-label="Sample tracking QR code">{{ qr_svg|safe }}</div>
+      <p class="small fw-bold mb-1 tabular-nums text-dark">{{ appointment.sample_code }}</p>
       <div class="d-flex flex-wrap justify-content-center gap-2 mt-1">
         <a href="{% url 'booking:track' appointment.tracking_token %}" class="btn btn-outline-primary btn-sm">Live tracker</a>
         <button
@@ -11,16 +11,25 @@
           data-copy-path="{% url 'booking:track' appointment.tracking_token %}"
         >Copy link</button>
       </div>
-      <span class="small text-success mt-1 d-none" data-copy-feedback aria-live="polite">Tracking link copied.</span>
+      <span class="small text-success fw-semibold mt-2 d-none" data-copy-feedback aria-live="polite">Tracking link copied.</span>
     </div>
   </div>
   <div class="col-12 col-md-8">
-    <h2 class="h5 fw-semibold mb-2">Sample lifecycle</h2>
+    <h2 class="h5 fw-bold mb-3">Sample lifecycle</h2>
     <ol class="lab-timeline">
       {% for step in lifecycle_steps %}
       <li class="lab-timeline-step {% if step.is_done %}is-done{% elif step.is_current %}is-current{% endif %}">
-        <span>{{ step.label }}</span>
-        <span class="small text-muted">
+        <span class="d-flex align-items-center gap-2">
+          {% if step.is_done %}
+          <svg width="15" height="15" class="text-success flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+          {% elif step.is_current %}
+          <svg width="15" height="15" class="text-teal flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          {% else %}
+          <svg width="15" height="15" class="text-muted flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>
+          {% endif %}
+          <span>{{ step.label }}</span>
+        </span>
+        <span class="small text-muted tabular-nums">
           {% if step.timestamp %}
             {{ step.timestamp|date:"j M Y, g:i A" }}
           {% elif step.is_current %}
@@ -36,32 +45,37 @@
 </div>
 
 {% if appointment.collection_type == "HOME_COLLECTION" %}
-<div class="p-3 rounded bg-light border mb-3">
-  <p class="mb-1 fw-semibold">Home collection tracking</p>
-  <p class="mb-1 small">{{ appointment.address }}</p>
-  {% if appointment.assigned_staff %}
-  <p class="mb-1 small">
-    <strong>Assigned phlebotomist:</strong> {{ appointment.assigned_staff.designation }}
-    ({{ appointment.assigned_staff.user.mobile }})
-  </p>
-  <p class="mb-0 small">
-    <strong>Estimated arrival:</strong>
-    {% if appointment.estimated_arrival %}
-      {{ appointment.estimated_arrival|date:"j M Y, g:i A" }}
+<div class="p-3 p-md-4 rounded-3 bg-light border mb-4 d-flex align-items-start gap-3">
+  <span class="lab-icon-badge lab-icon-badge-sm mt-1" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+  </span>
+  <div>
+    <p class="mb-1 fw-bold">Home collection tracking</p>
+    <p class="mb-1 small">{{ appointment.address }}</p>
+    {% if appointment.assigned_staff %}
+    <p class="mb-1 small">
+      <strong>Assigned phlebotomist:</strong> {{ appointment.assigned_staff.designation }}
+      ({{ appointment.assigned_staff.user.mobile }})
+    </p>
+    <p class="mb-0 small">
+      <strong>Estimated arrival:</strong>
+      {% if appointment.estimated_arrival %}
+        {{ appointment.estimated_arrival|date:"j M Y, g:i A" }}
+      {% else %}
+        Our phlebotomist calls 30 min before arrival.
+      {% endif %}
+    </p>
     {% else %}
-      Our phlebotomist calls 30 min before arrival.
+    <p class="mb-0 small text-muted">Awaiting phlebotomist assignment. Our desk calls 30 min before arrival.</p>
     {% endif %}
-  </p>
-  {% else %}
-  <p class="mb-0 small text-muted">Awaiting phlebotomist assignment. Our desk calls 30 min before arrival.</p>
-  {% endif %}
+  </div>
 </div>
 {% endif %}
 
 {% if tracking_events %}
-<div class="mb-3">
-  <h2 class="h6 fw-semibold mb-2">Sample activity log</h2>
-  <ul class="list-group list-group-flush">
+<div class="mb-4">
+  <h2 class="h6 fw-bold mb-2">Sample activity log</h2>
+  <ul class="list-group list-group-flush border rounded-3 px-3">
     {% for event in tracking_events %}
     <li class="list-group-item px-0 py-2 d-flex flex-wrap justify-content-between gap-2 small">
       <div>

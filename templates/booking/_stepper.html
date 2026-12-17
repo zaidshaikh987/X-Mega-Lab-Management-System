@@ -1,16 +1,32 @@
 <nav aria-label="Booking progress">
   <ol class="lab-stepper">
     <li class="lab-stepper-item {% if current_step == 1 %}is-active{% elif current_step > 1 %}is-done{% endif %}" {% if current_step == 1 %}aria-current="step"{% endif %}>
-      1. Select tests
+      <span class="lab-stepper-num" aria-hidden="true">
+        {% if current_step > 1 %}
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m20 6-11 11-5-5"/></svg>
+        {% else %}1{% endif %}
+      </span>
+      <span>Select tests</span>
     </li>
     <li class="lab-stepper-item {% if current_step == 2 %}is-active{% elif current_step > 2 %}is-done{% endif %}" {% if current_step == 2 %}aria-current="step"{% endif %}>
-      2. Slot &amp; collection
+      <span class="lab-stepper-num" aria-hidden="true">
+        {% if current_step > 2 %}
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m20 6-11 11-5-5"/></svg>
+        {% else %}2{% endif %}
+      </span>
+      <span>Slot &amp; collection</span>
     </li>
     <li class="lab-stepper-item {% if current_step == 3 %}is-active{% elif current_step > 3 %}is-done{% endif %}" {% if current_step == 3 %}aria-current="step"{% endif %}>
-      3. Review &amp; book
+      <span class="lab-stepper-num" aria-hidden="true">
+        {% if current_step > 3 %}
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m20 6-11 11-5-5"/></svg>
+        {% else %}3{% endif %}
+      </span>
+      <span>Review &amp; book</span>
     </li>
     <li class="lab-stepper-item {% if current_step == 4 %}is-active{% elif current_step > 4 %}is-done{% endif %}" {% if current_step == 4 %}aria-current="step"{% endif %}>
-      4. Payment
+      <span class="lab-stepper-num" aria-hidden="true">4</span>
+      <span>Payment</span>
     </li>
   </ol>
 </nav>
