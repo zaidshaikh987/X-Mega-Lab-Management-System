@@ -109,24 +109,35 @@ class Command(BaseCommand):
             return env_password, False
         return get_random_string(16), True
 
-    def _seed_admin_and_staff(self, password: str) -> None:
+    def _sync_existing_password(self, user: User, password: str, sync: bool) -> None:
+        """Update an existing demo account password when explicitly configured."""
+        if sync and not user.check_password(password):
+            user.set_password(password)
+            user.save(update_fields=["password"])
+
+    def _seed_admin_and_staff(self, password: str, sync_password: bool = False) -> None:
         """Create 1 admin and 3 lab staff accounts if missing."""
-        if not User.objects.filter(username="admin@citylab.test").exists():
+        admin_user = User.objects.filter(username="admin@citylab.test").first()
+        if admin_user is None:
             User.objects.create_superuser(
                 username="admin@citylab.test",
                 email="admin@citylab.test",
                 mobile="9000000001",
                 password=password,
             )
+        else:
+            self._sync_existing_password(admin_user, password, sync_password)
         for email, mobile, designation in STAFF_SEED:
             user = User.objects.filter(username=email).first()
             if user is None:
                 user = User.objects.create_staff(
                     username=email, email=email, mobile=mobile, password=password
                 )
+            else:
+                self._sync_existing_password(user, password, sync_password)
             LabStaff.objects.get_or_create(user=user, defaults={"designation": designation})
 
-    def _seed_patients(self, password: str) -> None:
+    def _seed_patients(self, password: str, sync_password: bool = False) -> None:
         """Create 5 patient accounts and profiles if missing."""
         for email, mobile, full_name, gender, address in PATIENTS_SEED:
             user = User.objects.filter(username=email).first()
@@ -134,6 +145,8 @@ class Command(BaseCommand):
                 user = User.objects.create_patient(
                     username=email, email=email, mobile=mobile, password=password
                 )
+            else:
+                self._sync_existing_password(user, password, sync_password)
             Patient.objects.get_or_create(
                 user=user,
                 defaults={"full_name": full_name, "gender": gender, "address": address},
@@ -180,8 +193,8 @@ class Command(BaseCommand):
         """Run all seed phases atomically and print summary counts."""
         password, was_generated = self._resolve_password(options["password"])
         with transaction.atomic():
-            self._seed_admin_and_staff(password)
-            self._seed_patients(password)
+            self._seed_admin_and_staff(password, sync_password=not was_generated)
+            self._seed_patients(password, sync_password=not was_generated)
             self._seed_catalog()
             self._seed_slots()
         if was_generated and options["show_credentials"]:
