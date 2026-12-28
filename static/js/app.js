@@ -153,6 +153,38 @@
     pw2.addEventListener("input", update);
   }
 
+  function initRegisterRoleToggle() {
+    var form = document.getElementById("patient-register-form");
+    var patientBox = document.getElementById("patient-only-fields");
+    var staffBox = document.getElementById("staff-only-fields");
+    if (!form || !patientBox || !staffBox) return;
+
+    var sync = function () {
+      var chosen = form.querySelector('input[name="account_type"]:checked');
+      var isStaff = chosen && chosen.value === "STAFF";
+      patientBox.classList.toggle("d-none", isStaff);
+      staffBox.classList.toggle("d-none", !isStaff);
+    };
+
+    form.querySelectorAll('input[name="account_type"]').forEach(function (radio) {
+      radio.addEventListener("change", sync);
+    });
+    sync();
+  }
+
+  function initDemoLoginFill() {
+    document.querySelectorAll("[data-fill-login]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var userInput = document.querySelector('input[name="username"]');
+        var passInput = document.querySelector('input[name="password"]');
+        if (userInput) userInput.value = btn.dataset.fillUser || "";
+        if (passInput) passInput.value = btn.dataset.fillPass || "";
+        var submit = document.querySelector('form button[type="submit"]');
+        if (submit) submit.focus();
+      });
+    });
+  }
+
   window.CityLabCopyLinks = initCopyLinks;
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -163,5 +195,7 @@
     initCopyLinks(document);
     initPasswordToggles();
     initRegisterChecklist();
+    initRegisterRoleToggle();
+    initDemoLoginFill();
   });
 })();

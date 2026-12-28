@@ -1,5 +1,6 @@
 """Thin HTTP views for registration, authentication, profile, and history."""
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -19,7 +20,9 @@ from accounts.selectors import (
 from accounts.services import (
     ProfilePayload,
     RegistrationPayload,
+    StaffCreationPayload,
     authenticate_with_throttle,
+    create_lab_staff,
     register_patient,
     update_patient_profile,
 )
@@ -35,8 +38,24 @@ class PatientRegisterView(RedirectAuthenticatedMixin, FormView):
     success_url = reverse_lazy("home")
 
     def form_valid(self, form):
-        """Register the patient via service layer and establish a session."""
+        """Register the patient or lab staff member and establish a session."""
         cleaned = form.cleaned_data
+        if cleaned.get("account_type") == Role.STAFF:
+            staff = create_lab_staff(
+                StaffCreationPayload(
+                    email=cleaned["email"],
+                    mobile=cleaned["mobile"],
+                    password=cleaned["password1"],
+                    designation=cleaned["designation"],
+                )
+            )
+            login(self.request, staff.user)
+            messages.success(
+                self.request,
+                "Lab staff account created. Welcome to CityLab Diagnostics.",
+            )
+            return redirect("staff:queue")
+
         payload = RegistrationPayload(
             email=cleaned["email"],
             mobile=cleaned["mobile"],
@@ -66,6 +85,20 @@ class PatientLoginView(RedirectAuthenticatedMixin, FormView):
 
     template_name = "accounts/login.html"
     form_class = PatientLoginForm
+
+    def get_context_data(self, **kwargs) -> dict:
+        """Include env-gated demo account details when enabled for live demos."""
+        context = super().get_context_data(**kwargs)
+        show_demo = bool(settings.SHOW_DEMO_CREDENTIALS and settings.DEMO_LOGIN_PASSWORD)
+        context["show_demo_credentials"] = show_demo
+        if show_demo:
+            context["demo_password"] = settings.DEMO_LOGIN_PASSWORD
+            context["demo_accounts"] = [
+                {"role": "Patient", "email": "patient1@citylab.test"},
+                {"role": "Lab Staff", "email": "staff1@citylab.test"},
+                {"role": "Administrator", "email": "admin@citylab.test"},
+            ]
+        return context
 
     def form_valid(self, form):
         """Authenticate credentials through throttling service and redirect safely."""

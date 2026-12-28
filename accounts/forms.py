@@ -5,7 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 from accounts.models import Patient, User
-from core.choices import Gender
+from core.choices import Gender, Role
 from core.forms import AccessibleFormMixin
 from core.validators import validate_mobile
 
@@ -54,12 +54,32 @@ class _NewUserValidationMixin:
 
 
 class PatientRegistrationForm(_NewUserValidationMixin, AccessibleFormMixin, forms.Form):
-    """Form validating new patient registration details."""
+    """Form validating new patient or lab staff registration details."""
 
+    REGISTRATION_ROLE_CHOICES = [
+        (Role.PATIENT, "Patient"),
+        (Role.STAFF, "Lab Staff"),
+    ]
+
+    account_type = forms.ChoiceField(
+        choices=REGISTRATION_ROLE_CHOICES,
+        initial=Role.PATIENT,
+        required=False,
+        label="Register as",
+        widget=forms.RadioSelect,
+        help_text="Choose Patient to book tests or Lab Staff to manage samples.",
+    )
     full_name = forms.CharField(
         max_length=150,
+        required=False,
         label="Full name",
         help_text="Enter the name that should appear on your lab reports.",
+    )
+    designation = forms.CharField(
+        max_length=120,
+        required=False,
+        label="Lab designation",
+        help_text="Required for lab staff (e.g. Phlebotomist or Lab Technician).",
     )
     email = forms.EmailField(
         label="Email address",
@@ -79,6 +99,8 @@ class PatientRegistrationForm(_NewUserValidationMixin, AccessibleFormMixin, form
     )
     gender = forms.ChoiceField(
         choices=Gender.choices,
+        initial=Gender.FEMALE,
+        required=False,
         label="Gender",
     )
     address = forms.CharField(
@@ -96,6 +118,30 @@ class PatientRegistrationForm(_NewUserValidationMixin, AccessibleFormMixin, form
         label="Confirm password",
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
+
+    def _apply_accessibility_attrs(self) -> None:
+        """Keep radio-group styling clean while applying accessible attributes."""
+        super()._apply_accessibility_attrs()
+        self.fields["account_type"].widget.attrs["class"] = "list-unstyled lab-wizard-modes mb-0"
+
+    def _validate_role_fields(self, cleaned: dict, account_type: str) -> None:
+        """Enforce required profile fields for the chosen registration role."""
+        if account_type == Role.STAFF:
+            if not (cleaned.get("designation") or "").strip():
+                self.add_error("designation", "Enter your lab designation.")
+            return
+        if not (cleaned.get("full_name") or "").strip():
+            self.add_error("full_name", "Enter your full name.")
+        if not cleaned.get("gender"):
+            self.add_error("gender", "Select a gender.")
+
+    def clean(self) -> dict:
+        """Validate password confirmation and role-specific profile fields."""
+        cleaned = super().clean()
+        account_type = cleaned.get("account_type") or Role.PATIENT
+        cleaned["account_type"] = account_type
+        self._validate_role_fields(cleaned, account_type)
+        return cleaned
 
 
 class StaffCreationForm(_NewUserValidationMixin, AccessibleFormMixin, forms.Form):

@@ -2,9 +2,10 @@
 
 import pytest
 from django.core.cache import cache
+from django.test import override_settings
 from django.urls import reverse
 
-from accounts.models import Patient, User
+from accounts.models import LabStaff, Patient, User
 from core.choices import Gender, Role
 from tests.factories import PatientFactory
 
@@ -260,3 +261,58 @@ def test_login_routes_each_role_to_its_home_workspace(client, patient, staff, ad
     )
     assert pat_resp.status_code == 302
     assert pat_resp["Location"] == reverse("home")
+
+
+@pytest.mark.django_db
+def test_staff_registration_flow(client):
+    """Allow registering as Lab Staff with designation and redirect to staff queue."""
+    url = reverse("accounts:register")
+    missing_designation = client.post(
+        url,
+        {
+            "account_type": Role.STAFF,
+            "designation": "",
+            "email": "newstaff@example.test",
+            "mobile": "9844455566",
+            "password1": "CorrectHorse9Battery",
+            "password2": "CorrectHorse9Battery",
+        },
+    )
+    assert missing_designation.status_code == 200
+    assert "designation" in missing_designation.context["form"].errors
+
+    created = client.post(
+        url,
+        {
+            "account_type": Role.STAFF,
+            "designation": "Phlebotomist",
+            "email": "newstaff@example.test",
+            "mobile": "9844455566",
+            "password1": "CorrectHorse9Battery",
+            "password2": "CorrectHorse9Battery",
+        },
+    )
+    assert created.status_code == 302
+    assert created["Location"] == reverse("staff:queue")
+    staff_user = User.objects.get(email="newstaff@example.test")
+    assert staff_user.role == Role.STAFF
+    assert LabStaff.objects.filter(user=staff_user, designation="Phlebotomist").exists()
+
+
+@pytest.mark.django_db
+def test_login_demo_credentials_panel_is_env_gated(client):
+    """Render demo login credentials for all three roles only when enabled via settings."""
+    login_url = reverse("accounts:login")
+    with override_settings(SHOW_DEMO_CREDENTIALS=False, DEMO_LOGIN_PASSWORD=""):
+        hidden = client.get(login_url)
+        assert hidden.status_code == 200
+        assert b"demo-login-credentials" not in hidden.content
+
+    with override_settings(SHOW_DEMO_CREDENTIALS=True, DEMO_LOGIN_PASSWORD="DemoPass99!"):
+        shown = client.get(login_url)
+        assert shown.status_code == 200
+        assert b"demo-login-credentials" in shown.content
+        assert b"patient1@citylab.test" in shown.content
+        assert b"staff1@citylab.test" in shown.content
+        assert b"admin@citylab.test" in shown.content
+        assert b"DemoPass99!" in shown.content

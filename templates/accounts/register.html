@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Create patient account — CityLab Diagnostics{% endblock %}
+{% block title %}Create account — CityLab Diagnostics{% endblock %}
 {% block content %}
 <div class="lab-auth-shell row g-0">
   <div class="col-md-4 lab-auth-aside p-4 p-md-5 d-flex flex-column justify-content-between">
     <div>
-      <span class="badge bg-white bg-opacity-25 text-white mb-3 px-3 py-2">New Patient Setup</span>
+      <span class="badge bg-white bg-opacity-25 text-white mb-3 px-3 py-2">New Account Setup</span>
       <h2 class="h4 fw-bold text-white mb-2">Fast, organized diagnostic care</h2>
-      <p class="small text-white-50 mb-4">Create your profile once to book checkups, track sample status via QR code, and access historical reports.</p>
+      <p class="small text-white-50 mb-4">Register as a patient to book tests and view reports, or as lab staff to manage daily samples.</p>
       <div class="d-grid gap-3">
         <div class="lab-auth-bullet">
           <svg width="18" height="18" class="flex-shrink-0 mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -23,16 +23,27 @@
     </div>
   </div>
   <div class="col-md-8 p-4 p-md-5">
-    <h1 class="h3 fw-bold mb-1">Register as a patient</h1>
-    <p class="text-muted mb-4">Create an account to book lab tests and download signed reports.</p>
+    <h1 class="h3 fw-bold mb-1">Create an account</h1>
+    <p class="text-muted mb-4">Choose Patient or Lab Staff below to get started.</p>
     <form method="post" id="patient-register-form" data-validate-blur novalidate>
       {% csrf_token %}
       {% if form.non_field_errors %}
       <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
       {% endif %}
-      {% for field in form %}
-        {% include "partials/_form_field.html" with field=field %}
-      {% endfor %}
+      {% include "partials/_form_field.html" with field=form.account_type %}
+      <div id="patient-only-fields" class="{% if form.account_type.value == 'STAFF' %}d-none{% endif %}">
+        {% include "partials/_form_field.html" with field=form.full_name %}
+        {% include "partials/_form_field.html" with field=form.dob %}
+        {% include "partials/_form_field.html" with field=form.gender %}
+        {% include "partials/_form_field.html" with field=form.address %}
+      </div>
+      <div id="staff-only-fields" class="{% if form.account_type.value != 'STAFF' %}d-none{% endif %}">
+        {% include "partials/_form_field.html" with field=form.designation %}
+      </div>
+      {% include "partials/_form_field.html" with field=form.email %}
+      {% include "partials/_form_field.html" with field=form.mobile %}
+      {% include "partials/_form_field.html" with field=form.password1 %}
+      {% include "partials/_form_field.html" with field=form.password2 %}
       <div id="password-rules-live" class="p-3 rounded-3 bg-light border small mb-3 d-none" aria-live="polite">
         <p class="fw-semibold mb-1 text-dark">Password checklist</p>
         <ul class="list-unstyled mb-0 d-grid gap-1">

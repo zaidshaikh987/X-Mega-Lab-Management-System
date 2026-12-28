@@ -36,9 +36,34 @@
       <button type="submit" class="btn btn-primary w-100 mt-1">Sign in to portal</button>
     </form>
     <div class="border-top mt-4 pt-3 d-flex flex-column gap-1 small text-muted">
-      <span>New to CityLab? <a href="{% url 'accounts:register' %}" class="fw-semibold text-teal">Create a patient account</a>.</span>
+      <span>New to CityLab? <a href="{% url 'accounts:register' %}" class="fw-semibold text-teal">Create a patient or lab staff account</a>.</span>
       <span>Need the Django admin console? <a href="/admin/">Open admin panel</a>.</span>
     </div>
+    {% if show_demo_credentials %}
+    <div id="demo-login-credentials" class="mt-4 p-3 rounded-3 border bg-light">
+      <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+        <span class="fw-semibold small text-dark">Demo Login Credentials</span>
+        <span class="small text-muted">Password: <code class="user-select-all">{{ demo_password }}</code></span>
+      </div>
+      <div class="d-grid gap-2">
+        {% for acc in demo_accounts %}
+        <div class="d-flex justify-content-between align-items-center gap-2 bg-white border rounded-2 px-3 py-2">
+          <div class="small">
+            <span class="fw-semibold text-dark d-block">{{ acc.role }}</span>
+            <code class="text-muted user-select-all">{{ acc.email }}</code>
+          </div>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            data-fill-login
+            data-fill-user="{{ acc.email }}"
+            data-fill-pass="{{ demo_password }}"
+          >Use</button>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -140,3 +140,6 @@ CACHES = {
 }
 
 LOGGING = build_logging_config(BASE_DIR)
+
+SHOW_DEMO_CREDENTIALS = env.bool("SHOW_DEMO_CREDENTIALS", default=False)
+DEMO_LOGIN_PASSWORD = env("DEMO_LOGIN_PASSWORD", default=env("SEED_DEMO_PASSWORD", default=""))
