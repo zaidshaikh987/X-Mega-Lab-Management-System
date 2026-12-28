@@ -33,6 +33,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="payment",
             name="transaction_ref",
+            field=models.CharField(blank=True, max_length=40, null=True),
+        ),
+        migrations.AlterField(
+            model_name="payment",
+            name="transaction_ref",
             field=models.CharField(blank=True, max_length=40, null=True, unique=True),
         ),
     ]

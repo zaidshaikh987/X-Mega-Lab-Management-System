@@ -34,6 +34,19 @@ class Migration(migrations.Migration):
             name="assigned_staff",
             field=models.ForeignKey(
                 blank=True,
+                db_constraint=False,
+                db_index=False,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="assigned_appointments",
+                to="accounts.labstaff",
+            ),
+        ),
+        migrations.AlterField(
+            model_name="appointment",
+            name="assigned_staff",
+            field=models.ForeignKey(
+                blank=True,
                 null=True,
                 on_delete=django.db.models.deletion.SET_NULL,
                 related_name="assigned_appointments",
@@ -48,12 +61,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="appointment",
             name="sample_code",
-            field=models.CharField(db_index=True, max_length=24, null=True),
+            field=models.CharField(db_index=False, max_length=24, null=True),
         ),
         migrations.AddField(
             model_name="appointment",
             name="tracking_token",
-            field=models.UUIDField(db_index=True, editable=False, null=True),
+            field=models.UUIDField(db_index=False, editable=False, null=True),
         ),
         migrations.RunPython(_backfill_sample_identifiers, migrations.RunPython.noop),
         migrations.AlterField(

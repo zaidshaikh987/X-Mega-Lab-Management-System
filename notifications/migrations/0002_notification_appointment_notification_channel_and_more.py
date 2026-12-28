@@ -17,6 +17,19 @@ class Migration(migrations.Migration):
             name="appointment",
             field=models.ForeignKey(
                 blank=True,
+                db_constraint=False,
+                db_index=False,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="notifications",
+                to="booking.appointment",
+            ),
+        ),
+        migrations.AlterField(
+            model_name="notification",
+            name="appointment",
+            field=models.ForeignKey(
+                blank=True,
                 null=True,
                 on_delete=django.db.models.deletion.SET_NULL,
                 related_name="notifications",
@@ -24,6 +37,16 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddField(
+            model_name="notification",
+            name="channel",
+            field=models.CharField(
+                choices=[("EMAIL", "Email"), ("SMS", "SMS")],
+                db_index=False,
+                default="EMAIL",
+                max_length=12,
+            ),
+        ),
+        migrations.AlterField(
             model_name="notification",
             name="channel",
             field=models.CharField(
