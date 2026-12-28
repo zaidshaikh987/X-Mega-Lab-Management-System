@@ -92,6 +92,10 @@ DATABASES = {
         },
     }
 }
+_db_ssl_ca = env("DB_SSL_CA", default="")
+if _db_ssl_ca:
+    DATABASES["default"]["OPTIONS"]["ssl"] = {"ca": _db_ssl_ca}
+    DATABASES["default"]["OPTIONS"]["ssl_mode"] = "VERIFY_IDENTITY"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
