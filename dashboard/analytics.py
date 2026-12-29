@@ -3,11 +3,12 @@
 import csv
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from io import StringIO
 
 from django.db.models import Count, Q, Sum
+from django.utils import timezone
 
 from booking.models import Appointment
 from core.choices import AppointmentStatus, CollectionType, PaymentMode, PaymentStatus
@@ -169,12 +170,16 @@ def get_monthly_bookings_and_revenue(year: int, month: int) -> tuple[int, Decima
         .exclude(status=AppointmentStatus.CANCELLED)
         .count()
     )
+    tz = timezone.get_current_timezone()
+    next_year, next_month = _shift_month(year, month, 1)
+    start_dt = datetime(year, month, 1, tzinfo=tz)
+    end_dt = datetime(next_year, next_month, 1, tzinfo=tz)
     paid_sum = Payment.objects.filter(status=PaymentStatus.PAID).filter(
-        Q(paid_at__year=year, paid_at__month=month)
+        Q(paid_at__gte=start_dt, paid_at__lt=end_dt)
         | Q(
             paid_at__isnull=True,
-            appointment__slot__slot_date__year=year,
-            appointment__slot__slot_date__month=month,
+            appointment__slot__slot_date__gte=date(year, month, 1),
+            appointment__slot__slot_date__lt=date(next_year, next_month, 1),
         )
     ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     return bookings, paid_sum

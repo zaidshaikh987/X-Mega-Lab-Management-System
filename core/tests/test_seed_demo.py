@@ -11,8 +11,9 @@ from scheduling.models import TimeSlot
 
 
 @pytest.mark.django_db
-def test_seed_demo_is_idempotent():
+def test_seed_demo_is_idempotent(settings, tmp_path):
     """Calling seed_demo twice yields exact SRS seed counts without duplicates."""
+    settings.MEDIA_ROOT = tmp_path
     call_command("seed_demo")
     call_command("seed_demo")
 
@@ -25,8 +26,9 @@ def test_seed_demo_is_idempotent():
 
 
 @pytest.mark.django_db
-def test_seed_demo_has_no_static_password_constant_and_accepts_env(monkeypatch):
+def test_seed_demo_has_no_static_password_constant_and_accepts_env(monkeypatch, settings, tmp_path):
     """Ensure seed_demo exposes no committed password constant and reads env or flags."""
+    settings.MEDIA_ROOT = tmp_path
     assert not hasattr(seed_module, "DEMO_PASSWORD")
     monkeypatch.setenv("SEED_DEMO_PASSWORD", "RuntimeEnvSecret9")
     call_command("seed_demo")

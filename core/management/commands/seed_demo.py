@@ -9,8 +9,10 @@ from django.db import transaction
 from django.utils.crypto import get_random_string
 
 from accounts.models import LabStaff, Patient, User
+from booking.models import Appointment
 from catalog.models import Test, TestPackage
 from core.choices import Gender, Role
+from core.management.commands._seed_activity import seed_sample_activity
 from scheduling.models import TimeSlot
 
 STAFF_SEED = [
@@ -197,12 +199,13 @@ class Command(BaseCommand):
             self._seed_patients(password, sync_password=not was_generated)
             self._seed_catalog()
             self._seed_slots()
+            seed_sample_activity()
         if was_generated and options["show_credentials"]:
             self.stdout.write(f"Generated local seed password: {password}")
         self.stdout.write(
             self.style.SUCCESS(
                 f"Seeded {User.objects.filter(role=Role.PATIENT).count()} patients, "
                 f"{Test.objects.count()} tests, {TestPackage.objects.count()} packages, "
-                f"{TimeSlot.objects.count()} slots."
+                f"{TimeSlot.objects.count()} slots, {Appointment.objects.count()} appointments."
             )
         )
